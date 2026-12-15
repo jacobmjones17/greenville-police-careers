@@ -217,6 +217,8 @@
       color: var(--muted);
     }
 
+    .phone-landing-cue { display: none; }
+
     main {
       flex: 1;
       position: relative;
@@ -764,17 +766,34 @@
         margin-top: 2px;
       }
 
-      .hero { flex-shrink: 0; margin-bottom: 8px; }
+      .hero {
+        flex-shrink: 0;
+        margin-bottom: 0;
+        padding-bottom: 6px;
+        position: relative;
+        z-index: 1;
+      }
       .headline {
         font-family: Outfit, "Segoe UI", system-ui, sans-serif;
-        font-size: 1.28rem;
-        margin-bottom: 4px;
-        letter-spacing: -0.02em;
+        font-size: clamp(1.38rem, 5.8vw, 1.55rem);
+        margin-bottom: 8px;
+        letter-spacing: -0.025em;
+        line-height: 1.12;
       }
       .subhead {
         font-family: Outfit, "Segoe UI", system-ui, sans-serif;
-        font-size: 0.8rem;
-        line-height: 1.28;
+        font-size: 0.84rem;
+        line-height: 1.35;
+        max-width: 22rem;
+      }
+      .phone-landing-cue {
+        display: block;
+        margin: 10px 0 0;
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: rgba(155, 206, 249, 0.92);
       }
 
       body[data-screen="landing"] .stage,
@@ -798,32 +817,38 @@
       body[data-screen="landing"] main {
         flex: 1;
         min-height: 0;
-        position: relative;
-      }
-      body[data-screen="landing"] #screen-landing.screen.active {
-        position: absolute;
-        inset: 0;
         display: flex;
         flex-direction: column;
+        justify-content: center;
+        position: relative;
+        padding: 4px 0 6px;
+      }
+      body[data-screen="landing"] #screen-landing.screen.active {
+        position: relative;
+        inset: auto;
+        flex: 0 1 auto;
+        width: 100%;
       }
 
       .job-grid {
-        flex: 1;
-        min-height: 0;
+        flex: 0 0 auto;
+        width: 100%;
         grid-template-columns: 1fr;
-        grid-template-rows: repeat(4, minmax(0, 1fr));
-        gap: clamp(6px, 0.9vh, 9px);
-        padding-bottom: 0;
+        grid-template-rows: none;
+        grid-auto-rows: auto;
+        gap: 13px;
+        padding: 0;
       }
 
       .job-card {
         display: grid;
         grid-template-columns: 42px minmax(0, 1fr) 34px;
-        grid-template-rows: 1fr;
+        grid-template-rows: auto;
         column-gap: 10px;
         align-items: center;
-        padding: 8px 10px;
-        min-height: 0;
+        padding: 11px 12px;
+        min-height: 84px;
+        height: auto;
         font-family: Outfit, "Segoe UI", system-ui, sans-serif;
       }
       .job-card:hover { transform: none; }
@@ -883,10 +908,10 @@
       .job-card .card-arrow svg { width: 15px; height: 15px; }
 
       .badge-watermark {
-        width: min(96vw, 440px);
-        height: min(96vw, 440px);
-        top: 52%;
-        opacity: 0.26;
+        width: min(94vw, 480px);
+        height: min(94vw, 480px);
+        top: 38%;
+        opacity: 0.3;
       }
 
       .site-footer {
@@ -1001,15 +1026,14 @@
         -webkit-overflow-scrolling: touch;
       }
       body[data-screen="landing"] .app { height: auto; min-height: 100dvh; }
-      body[data-screen="landing"] main { flex: none; min-height: auto; }
-      body[data-screen="landing"] #screen-landing.screen.active { position: relative; inset: auto; }
-      .job-grid {
+      body[data-screen="landing"] main {
         flex: none;
-        grid-template-rows: none;
-        gap: 8px;
-        padding-bottom: 4px;
+        min-height: auto;
+        justify-content: flex-start;
+        padding-top: 8px;
       }
-      .job-card { min-height: 64px; }
+      .job-grid { gap: 12px; }
+      .job-card { min-height: 80px; max-height: none; }
     }
   </style>
 </head>
@@ -1039,6 +1063,7 @@
       <div class="hero">
         <h1 class="headline" id="headline"></h1>
         <p class="subhead" id="subhead"></p>
+        <p class="phone-landing-cue">Tap a career to get started</p>
       </div>
 
       <main>
