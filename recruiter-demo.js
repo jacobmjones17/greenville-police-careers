@@ -142,7 +142,7 @@
   function topbar() {
     var logo = configRef && configRef.logoUrl ? esc(configRef.logoUrl) : '';
     return '<header class="topbar"><img class="top-logo" id="dashLogo" alt="" src="' + logo + '">' +
-      '<div class="top-copy"><div class="top-title">Greenville Police | Recruiting</div><div class="top-sub">City of Greenville, North Carolina</div></div>' +
+      '<div class="top-copy"><div class="top-title"><span class="top-title-long">Greenville Police | Recruiting</span><span class="top-title-short">GPD Recruiting</span></div><div class="top-sub">City of Greenville, North Carolina</div></div>' +
       '<div class="top-actions"><a class="top-pill" href="./">Kiosk</a><button type="button" class="top-pill" id="signOut">Sign out</button></div></header>';
   }
   function banner() {
@@ -273,7 +273,7 @@
       return '<article class="mini-job"><span class="mini-ico">' + iconSvg(job.icon) + '</span><div><strong>' + esc(job.title) + '</strong><p>' + esc(job.description || '') + '</p></div><span class="mini-arrow" aria-hidden="true">→</span></article>';
     }).join('');
     return '<section id="eventSetup"><h2 class="page-title">Event setup</h2><div class="split">' +
-      '<div class="white-card"><label class="field-label">Event name <input id="eventName" value="' + esc(state.settings.eventName) + '"></label>' +
+      '<div class="white-card event-form"><label class="field-label">Event name <input id="eventName" value="' + esc(state.settings.eventName) + '"></label>' +
       '<p class="field-label">Roles shown on kiosk</p><div class="role-list">' + boxes + '</div>' +
       '<button type="button" class="text-link" id="addEventJob"><span class="plus-badge" aria-hidden="true">+</span><span>Add a job for this event</span></button>' +
       '<button type="button" class="btn-solid wide" id="saveEvent">Save event</button><p id="eventMsg"></p>' +
@@ -532,6 +532,7 @@
       '.top-logo{width:44px;height:44px;object-fit:contain;background:transparent;flex-shrink:0;}',
       '.top-copy{min-width:0;flex:1;}',
       '.top-title{font-weight:800;font-size:1.15rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+      '.top-title-short{display:none;}',
       '.top-sub{font-size:.78rem;color:#c5d4e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
       '.top-actions{display:flex;gap:8px;flex-shrink:0;}',
       '.rd-tab,#recruiterRoot .btn-solid,#recruiterRoot .btn-outline,#recruiterRoot .mailto,#recruiterRoot .contact{font:inherit;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;box-sizing:border-box;}',
@@ -592,8 +593,10 @@
       '.info-grid span{display:block;font-size:.72rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#7b8da3;}',
       '.info-grid strong{font-weight:600;word-break:break-word;}',
       '.md-back{display:none;margin-bottom:8px;background:#fff;color:#12315c;border:1.5px solid #d5e0ec;border-radius:999px;font:inherit;font-weight:700;min-height:40px;padding:0 14px;}',
-      '.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:16px;align-items:start;}',
-      '.split>.white-card{align-self:start;height:auto;}',
+      '#eventSetup .split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:16px;align-items:start;grid-auto-rows:min-content;}',
+      '#eventSetup .split>.white-card{align-self:start;justify-self:stretch;height:auto;min-height:0;max-height:none;}',
+      '#eventSetup .event-form{height:fit-content;}',
+      '#eventMsg:empty,#newJobMsg:empty{min-height:0;margin:0;}',
       '.white-card{background:#fff;border:1px solid #e1e8f0;border-radius:16px;padding:18px;box-shadow:0 8px 24px rgba(16,42,76,.04);}',
       '.role-list{display:grid;gap:8px;margin:8px 0 12px;}',
       '#eventSetup .check{position:relative;display:flex;align-items:center;min-height:48px;padding:8px 12px 8px 48px;border:1px solid #d5e0ec;border-radius:12px;background:#fff;color:#12243c;font-weight:650;cursor:pointer;}',
@@ -613,6 +616,7 @@
       '.mini-arrow{width:26px;height:26px;border-radius:50%;background:#1a6fd4;display:grid;place-items:center;font-size:.8rem;}',
       '#recruiterRoot .btn-outline{background:#fff;color:#1a6fd4;border:1.5px solid #1a6fd4;height:44px;min-height:44px;font-weight:700;padding:0 16px;}',
       '#recruiterRoot #openKiosk,#recruiterRoot .btn-outline.wide{width:100%;margin-top:8px;}',
+      '#recruiterRoot #openKiosk{text-decoration:none;}',
       '.job-row{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;gap:12px;align-items:center;background:#fff;border:1px solid #e1e8f0;border-radius:14px;padding:12px 14px;margin:0 0 10px;}',
       '.job-ico{width:42px;height:42px;border-radius:12px;background:#e7f1fb;color:#1a6fd4;display:grid;place-items:center;}',
       '.job-row-copy{min-width:0;}',
@@ -648,11 +652,11 @@
       '.pw-field input{padding-right:48px;margin-top:0;}',
       '.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;min-height:40px;padding:0;border:none;border-radius:10px;background:transparent;color:#5c6e84;}',
       '.pw-eye svg{width:22px;height:22px;display:block;margin:0 auto;}',
-      '#recruiterRoot #signInBtn{width:100%;margin-top:14px;}',
+      '#recruiterRoot #signInBtn{width:100%;margin-top:14px;font-size:16px;font-weight:600;}',
       '#recruiterRoot #backToKiosk{display:flex;width:100%;margin-top:8px;background:#fff;color:#12315c;border:1.5px solid #d5e0ec;height:46px;border-radius:12px;text-decoration:none;align-items:center;justify-content:center;font-weight:700;}',
       'button:disabled{opacity:.45;}',
-      '@media (max-width:800px){.md{grid-template-columns:1fr;}.md-detail{display:none;}.md.is-detail .md-list{display:none;}.md.is-detail .md-detail{display:block;}.md-back{display:inline-flex;}.split{grid-template-columns:1fr;}.page-head{flex-wrap:wrap;align-items:center;}.page-head h2{flex:1 1 100%;font-size:1.45rem;}.count-pill{white-space:nowrap;}.shell.panel-open .rd{margin-right:0;}}',
-      '@media (max-width:599px){.top-title{white-space:normal;font-size:1rem;}.top-sub{white-space:normal;}.topbar{align-items:flex-start;}.rd-tabs{flex-wrap:wrap;}.job-row{grid-template-columns:42px minmax(0,1fr) auto;}.open-posting{grid-column:2;}.info-grid{grid-template-columns:1fr;}}'
+      '@media (max-width:800px){.md{grid-template-columns:1fr;}.md-detail{display:none;}.md.is-detail .md-list{display:none;}.md.is-detail .md-detail{display:block;}.md-back{display:inline-flex;}#eventSetup .split{grid-template-columns:1fr;}.page-head{flex-wrap:wrap;align-items:center;}.page-head h2{flex:1 1 100%;font-size:1.45rem;}.count-pill{white-space:nowrap;}.shell.panel-open .rd{margin-right:0;}}',
+      '@media (max-width:599px){.topbar{min-height:64px;padding:8px 12px;align-items:center;}.top-logo{width:36px;height:36px;}.top-title-long{display:none;}.top-title-short{display:block;white-space:nowrap;font-size:.95rem;line-height:1.15;}.top-sub{display:none;}.top-actions{gap:6px;flex-shrink:0;}#recruiterRoot .top-pill{min-height:34px;height:34px;padding:0 10px;font-size:.8rem;}.tool-row{position:relative;overflow:hidden;margin-bottom:10px;}.tool-row::after{content:"";position:absolute;top:0;right:0;bottom:0;width:36px;background:linear-gradient(90deg,rgba(238,243,249,0),#eef3f9 88%);pointer-events:none;}.rd-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:100%;padding-right:28px;}.rd-tabs::-webkit-scrollbar{display:none;}.job-row{grid-template-columns:42px minmax(0,1fr) auto;}.open-posting{grid-column:2;}.info-grid{grid-template-columns:1fr;}}'
     ].join('');
     document.head.appendChild(style);
   }
@@ -661,7 +665,7 @@
     var root = document.getElementById('recruiterRoot');
     var logo = configRef && configRef.logoUrl ? configRef.logoUrl : '';
     var eyeSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
-    root.innerHTML = '<div class="signin"><header class="topbar"><img class="top-logo" id="signLogo" alt="Greenville Police Department" src="' + esc(logo) + '"><div class="top-copy"><div class="top-title">Greenville Police | Recruiting</div><div class="top-sub">City of Greenville, North Carolina</div></div></header>' +
+    root.innerHTML = '<div class="signin"><header class="topbar"><img class="top-logo" id="signLogo" alt="Greenville Police Department" src="' + esc(logo) + '"><div class="top-copy"><div class="top-title"><span class="top-title-long">Greenville Police | Recruiting</span><span class="top-title-short">GPD Recruiting</span></div><div class="top-sub">City of Greenville, North Carolina</div></div></header>' +
       '<div class="signin-wrap"><form class="signin-card" id="signInForm"><h1>Recruiter sign in</h1>' +
       '<p id="signInError" class="signin-error"' + (message ? '' : ' hidden') + '>' + esc(message || '') + '</p>' +
       '<label for="signUser">Username</label><input id="signUser" name="username" autocomplete="username" required>' +

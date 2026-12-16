@@ -1126,7 +1126,7 @@
       }
       .phone-landing-cue {
         display: block;
-        margin: 10px 0 0;
+        margin: 8px 0 0;
         font-size: 0.78rem;
         font-weight: 600;
         letter-spacing: 0.04em;
@@ -1157,9 +1157,9 @@
         min-height: 0;
         display: flex;
         flex-direction: column;
-        justify-content: center;
+        justify-content: flex-start;
         position: relative;
-        padding: 4px 0 6px;
+        padding: 0 0 6px;
       }
       body[data-screen="landing"] #screen-landing.screen.active {
         position: relative;
@@ -1423,8 +1423,9 @@
       -webkit-mask-image: none;
       mask-image: none;
     }
-    .hero { padding-right: 140px; }
-    body[data-screen="landing"] #screen-landing.screen.active { justify-content: center; }
+    .hero { padding-right: 140px; margin-bottom: 10px; }
+    body[data-screen="landing"] main { justify-content: flex-start; }
+    body[data-screen="landing"] #screen-landing.screen.active { justify-content: flex-start; }
     .job-grid {
       flex: 0 1 auto;
       height: auto;
@@ -1499,6 +1500,7 @@
       margin: 0;
     }
     @media (min-width: 600px) and (orientation: landscape) and (min-height: 700px) {
+      .hero { margin-bottom: 8px; }
       .job-card { height: 176px; min-height: 160px; max-height: 190px; }
       .job-grid.cards-1,
       .job-grid.cards-2,
@@ -1527,7 +1529,8 @@
     }
     @media (max-width: 599px) {
       .badge-watermark { width: 64px; height: 64px; top: 78px; right: 10px; opacity: 0.9; }
-      .hero { padding-right: 72px; }
+      .hero { padding-right: 72px; margin-bottom: 0; padding-bottom: 4px; }
+      .phone-landing-cue { margin-bottom: 22px; }
       .job-card {
         height: auto;
         min-height: 84px;
