@@ -104,9 +104,9 @@
       align-items: center;
       gap: 16px;
       flex-shrink: 0;
-      padding-bottom: 14px;
+      padding-bottom: 16px;
       border-bottom: 1px solid var(--header-line);
-      margin-bottom: 18px;
+      margin-bottom: 24px;
     }
 
     .logo-wrap {
@@ -199,21 +199,57 @@
     }
     body.demo .demo-badge { display: inline-flex; }
 
+    .brand-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+
+    .staff-signin {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-shrink: 0;
+      border: 1.5px solid rgba(255, 255, 255, 0.7);
+      color: #fff;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      padding: 7px 14px;
+      border-radius: 999px;
+      min-height: 44px;
+      min-width: 44px;
+      box-sizing: border-box;
+      text-decoration: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .staff-signin:hover,
+    .staff-signin:visited,
+    .staff-signin:active { color: #fff; text-decoration: none; }
+    body:not([data-screen="landing"]) .staff-signin { display: none !important; }
+    .staff-signin svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .staff-signin-label-short { display: none; }
+
     .hero { flex-shrink: 0; margin: 0 0 16px; }
     body:not([data-screen="landing"]) .hero { display: none; }
 
     .headline {
-      margin: 0 0 6px;
+      margin: 0 0 14px;
       font-size: clamp(1.7rem, 3.8vw, 2.45rem);
       font-weight: 800;
       letter-spacing: -0.03em;
-      line-height: 1.12;
+      line-height: 1.15;
     }
 
     .subhead {
       margin: 0;
       font-size: clamp(1rem, 1.7vw, 1.18rem);
       font-weight: 400;
+      line-height: 1.5;
       color: var(--muted);
     }
 
@@ -596,7 +632,7 @@
     }
     .error-banner.visible { display: block; }
 
-    .field { margin-bottom: 12px; }
+    .field { margin-bottom: 16px; }
 
     .field label {
       display: block;
@@ -604,7 +640,8 @@
       font-weight: 700;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
+      line-height: 1.5;
     }
 
     .field input {
@@ -681,15 +718,17 @@
     }
 
     .thank-you h2 {
-      margin: 0 0 8px;
+      margin: 0 0 12px;
       font-size: clamp(1.6rem, 3vw, 2rem);
       font-weight: 800;
+      line-height: 1.15;
     }
 
     .thank-you .lead {
-      margin: 0 auto 12px;
+      margin: 0 auto 16px;
       color: var(--muted);
       max-width: 24rem;
+      line-height: 1.5;
     }
 
     .demo-note {
@@ -756,7 +795,7 @@
         height: 100%;
         min-height: 0;
       }
-      .brand { padding-bottom: 12px; margin-bottom: 14px; }
+      .brand { padding-bottom: 16px; margin-bottom: 24px; }
       .logo-wrap { width: 64px; height: 64px; }
       .dept-name { font-size: clamp(1.2rem, 2.6vw, 1.45rem); }
       .hero { margin-bottom: 14px; }
@@ -943,12 +982,16 @@
         color: var(--muted);
         white-space: nowrap;
       }
-      .demo-badge {
+      .brand-actions { gap: 6px; align-self: flex-start; }
+      .demo-badge,
+      .staff-signin {
         font-size: 0.5rem;
-        padding: 3px 6px;
-        margin-left: auto;
-        align-self: flex-start;
+        padding: 5px 6px;
+        min-height: 44px;
       }
+      .staff-signin svg { width: 14px; height: 14px; }
+      .staff-signin-label-long { display: none; }
+      .staff-signin-label-short { display: none; }
       .hero { margin-bottom: 6px; flex-shrink: 0; }
       .headline {
         font-size: clamp(1.05rem, 3.2vw, 1.25rem);
@@ -1147,8 +1190,8 @@
         flex-wrap: nowrap;
         align-items: center;
         gap: 8px;
-        padding-bottom: 8px;
-        margin-bottom: 8px;
+        padding-bottom: 16px;
+        margin-bottom: 16px;
       }
       .brand-divider { display: none; }
       .logo-wrap { width: 40px; height: 40px; border-radius: 10px; }
@@ -1173,13 +1216,26 @@
         color: var(--muted);
         white-space: nowrap;
       }
-      .demo-badge {
-        margin-left: auto;
-        font-size: 0.55rem;
-        letter-spacing: 0.12em;
-        padding: 4px 7px;
+      .brand-actions {
+        gap: 6px;
         align-self: flex-start;
         margin-top: 2px;
+        max-width: 46%;
+      }
+      .demo-badge,
+      .staff-signin {
+        font-size: 0.55rem;
+        letter-spacing: 0.08em;
+        padding: 6px 8px;
+        min-height: 44px;
+      }
+      .staff-signin svg { width: 15px; height: 15px; }
+      .staff-signin-label-long { display: none; }
+      .staff-signin-label-short { display: inline; }
+
+      @media (max-width: 380px) {
+        .staff-signin-label-short { display: none; }
+        .staff-signin { padding: 8px 10px; }
       }
 
       .hero {
@@ -1191,20 +1247,21 @@
       }
       .headline {
         font-family: Outfit, "Segoe UI", system-ui, sans-serif;
-        font-size: clamp(1.38rem, 5.8vw, 1.55rem);
-        margin-bottom: 8px;
+        font-size: clamp(1.22rem, 5.2vw, 1.38rem);
+        margin-bottom: 14px;
         letter-spacing: -0.025em;
-        line-height: 1.12;
+        line-height: 1.15;
       }
       .subhead {
         font-family: Outfit, "Segoe UI", system-ui, sans-serif;
-        font-size: 0.84rem;
-        line-height: 1.35;
+        font-size: 0.9rem;
+        line-height: 1.5;
         max-width: 22rem;
+        margin-bottom: 0;
       }
       .phone-landing-cue {
         display: block;
-        margin: 8px 0 0;
+        margin: 22px 0 0;
         font-size: 0.78rem;
         font-weight: 600;
         letter-spacing: 0.04em;
@@ -1252,7 +1309,7 @@
         grid-template-columns: 1fr;
         grid-template-rows: none;
         grid-auto-rows: auto;
-        gap: 13px;
+        gap: 16px;
         padding: 0;
       }
       .job-grid.cards-5,
@@ -1491,10 +1548,10 @@
     body:not([data-screen="landing"]) .badge-watermark { display: none !important; }
     .hero {
       position: relative;
-      margin-bottom: 12px;
+      margin-bottom: 24px;
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
-      column-gap: 12px;
+      column-gap: 24px;
       align-items: start;
     }
     .hero .headline,
@@ -1535,7 +1592,7 @@
       column-gap: 14px;
       height: auto;
       min-height: 0;
-      padding: 18px 18px;
+      padding: 20px 24px;
       background: #16365c;
       border: 1px solid rgba(155, 206, 249, 0.38);
       backdrop-filter: none;
@@ -1550,7 +1607,7 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 4px;
+      gap: 8px;
       min-width: 0;
       grid-column: 2;
     }
@@ -1593,7 +1650,7 @@
       margin: 0;
     }
     @media (min-width: 600px) and (orientation: landscape) and (min-height: 700px) {
-      .hero { margin-bottom: 20px; column-gap: 16px; }
+      .hero { margin-bottom: 24px; column-gap: 24px; }
       .hero .badge-watermark { width: 108px; height: 108px; }
       body[data-screen="landing"] #screen-landing.screen.active { padding-top: 4px; }
       .job-card { height: 176px; min-height: 160px; max-height: 190px; }
@@ -1623,23 +1680,26 @@
       .job-card { height: auto; min-height: 112px; max-height: none; }
     }
     @media (max-width: 599px) {
-      .hero { margin-bottom: 0; padding-bottom: 4px; column-gap: 8px; }
-      .hero .badge-watermark { width: 64px; height: 64px; grid-row: 1 / span 2; opacity: 0.9; }
-      .phone-landing-cue { margin-bottom: 22px; }
+      .hero { margin-bottom: 0; padding-bottom: 0; column-gap: 16px; }
+      .hero .badge-watermark { width: 72px; height: 72px; grid-row: 1 / span 3; opacity: 0.9; }
+      .phone-landing-cue { margin-top: 22px; margin-bottom: 28px; line-height: 1.5; }
+      .job-grid { gap: 16px; }
       .job-card {
         height: auto;
         min-height: 84px;
         max-height: none;
         grid-template-columns: 42px minmax(0, 1fr) 34px;
-        column-gap: 10px;
-        padding: 11px 12px;
+        column-gap: 12px;
+        padding: 20px 20px;
       }
+      .job-card-copy { gap: 8px; }
       .job-card .icon-tile { width: 42px; height: 42px; }
       .job-card .icon-tile svg { width: 22px; height: 22px; }
       .job-card .job-title { font-size: 0.95rem; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
       .job-card .job-subtitle { font-size: 0.75rem; }
     }
     @media (orientation: landscape) and (max-height: 699px) {
+      .brand { padding-bottom: 8px; margin-bottom: 8px; }
       .hero { padding-top: 0; padding-bottom: 0; margin-bottom: 8px; }
       .hero .badge-watermark { width: 52px; height: 52px; grid-row: 1 / span 2; opacity: 0.85; }
       .job-card { height: auto; min-height: 72px; max-height: none; padding: 8px 10px; }
@@ -1704,7 +1764,14 @@
             <span class="dept-line-short">Greenville, NC</span>
           </p>
         </div>
-        <span class="demo-badge">Demo</span>
+        <div class="brand-actions">
+          <span class="demo-badge">Demo</span>
+          <a class="staff-signin" id="staffSignIn" href="?view=recruiter" aria-label="Staff sign-in">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 11c1.7 0 3-1.3 3-3S17.7 5 16 5s-3 1.3-3 3 1.3 3 3 3Z"/><path d="M8 11c1.7 0 3-1.3 3-3S9.7 5 8 5 5 6.3 5 8s1.3 3 3 3Z"/><path d="M8 13c-2.8 0-5 1.3-5 3v2h10v-2c0-1.7-2.2-3-5-3Z"/><path d="M16 13c-.6 0-1.2.1-1.7.2 1.6.9 2.7 2.3 2.7 3.8v2H23v-2c0-1.7-2.2-3-5-3Z"/></svg>
+            <span class="staff-signin-label staff-signin-label-long">Staff sign-in</span>
+            <span class="staff-signin-label staff-signin-label-short">Staff</span>
+          </a>
+        </div>
       </header>
 
       <div class="hero">
@@ -1840,6 +1907,13 @@
     }
 
     function init() {
+      var staffLink = document.getElementById('staffSignIn');
+      if (staffLink) {
+        var staffUrl = new URL(window.location.href);
+        staffUrl.searchParams.set('view', 'recruiter');
+        staffUrl.hash = '';
+        staffLink.href = staffUrl.toString();
+      }
       var recruiter = window.GpdDemo && GpdDemo.isRecruiterView && GpdDemo.isRecruiterView();
       if (!recruiter && window.GpdDemo && GpdDemo.jobsForKiosk) {
         const custom = GpdDemo.jobsForKiosk();
