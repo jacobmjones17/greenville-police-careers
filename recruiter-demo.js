@@ -115,6 +115,17 @@
   var selectedId = '';
   var phoneDetail = false;
   var jobPanel = null;
+  var passwordOpen = false;
+  var noticeDismissed = false;
+  var DEMO_EMAIL = 'daniel.nock43@gmail.com';
+  var DEFAULT_PASS = 'password';
+
+  function currentPassword(state) {
+    return (state && state.recruiterPassword) || DEFAULT_PASS;
+  }
+  function usingDefaultPassword(state) {
+    return currentPassword(state) === DEFAULT_PASS;
+  }
 
   function render() {
     var root = document.getElementById('recruiterRoot');
@@ -154,8 +165,23 @@
       '<nav class="rd-tabs" id="tabRow">' +
       tabBtn('due', 'Due today') + tabBtn('leads', 'Leads') + tabBtn('results', 'Results') +
       tabBtn('event', 'Event setup') + tabBtn('jobs', 'Jobs') + '</nav></div>';
-    return '<div class="shell' + (jobPanel ? ' panel-open' : '') + '">' + topbar() + '<div class="rd">' + tools + banner() +
+    return '<div class="shell' + (jobPanel ? ' panel-open' : '') + '">' + topbar() + '<div class="rd">' + tools + banner() + accountBar(state) +
       '<div id="rdPanel">' + panel(state, events, leads, select) + '</div></div>' + slide(state) + '</div>';
+  }
+  function accountBar(state) {
+    var notice = '';
+    if (!noticeDismissed && usingDefaultPassword(state)) {
+      notice = '<div class="pw-notice" id="defaultPwNotice" role="status"><span>You are still using the default password. Change it before you share this dashboard.</span><button type="button" id="dismissPwNotice">Dismiss</button></div>';
+    }
+    var form = '';
+    if (passwordOpen) {
+      form = '<form class="white-card pw-card" id="changePwForm"><h2>Change password</h2><p id="pwMsg" class="pw-msg" hidden></p>' +
+        '<label for="pwCurrent">Current password</label><input id="pwCurrent" type="password" autocomplete="current-password" required>' +
+        '<label for="pwNew">New password</label><input id="pwNew" type="password" autocomplete="new-password" required>' +
+        '<label for="pwConfirm">Confirm new password</label><input id="pwConfirm" type="password" autocomplete="new-password" required>' +
+        '<div class="pw-actions"><button type="submit" class="btn-solid" id="savePassword">Save password</button><button type="button" class="btn-outline" id="cancelPassword">Cancel</button></div></form>';
+    }
+    return notice + '<div class="acct-row"><button type="button" class="btn-outline" id="openChangePassword">Change password</button></div>' + form;
   }
   function tabBtn(id, label) {
     return '<button type="button" class="rd-tab' + (tab === id ? ' on' : '') + '" data-tab="' + id + '">' + label + '</button>';
@@ -317,6 +343,33 @@
   }
 
   function bind(root, state) {
+    var dismiss = root.querySelector('#dismissPwNotice');
+    if (dismiss) dismiss.addEventListener('click', function () { noticeDismissed = true; render(); });
+    var openPw = root.querySelector('#openChangePassword');
+    if (openPw) openPw.addEventListener('click', function () { passwordOpen = true; render(); });
+    var cancelPw = root.querySelector('#cancelPassword');
+    if (cancelPw) cancelPw.addEventListener('click', function () { passwordOpen = false; render(); });
+    var pwForm = root.querySelector('#changePwForm');
+    if (pwForm) pwForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var msg = root.querySelector('#pwMsg');
+      var current = root.querySelector('#pwCurrent').value;
+      var next = root.querySelector('#pwNew').value;
+      var confirm = root.querySelector('#pwConfirm').value;
+      function fail(text) {
+        msg.hidden = false;
+        msg.textContent = text;
+      }
+      var st = ensure();
+      if (current !== currentPassword(st)) { fail('Current password is incorrect.'); return; }
+      if (next.length < 8) { fail('New password must be at least 8 characters.'); return; }
+      if (next !== confirm) { fail('New password and confirmation do not match.'); return; }
+      st.recruiterPassword = next;
+      save(st);
+      passwordOpen = false;
+      noticeDismissed = false;
+      render();
+    });
     var signOut = root.querySelector('#signOut');
     if (signOut) signOut.addEventListener('click', function () {
       try { sessionStorage.removeItem('gpdDemoRecruiterAuth'); } catch (e) {}
@@ -656,6 +709,16 @@
       '.pw-eye svg{width:22px;height:22px;display:block;margin:0 auto;}',
       '#recruiterRoot #signInBtn{width:100%;margin-top:14px;font-size:16px;font-weight:600;}',
       '#recruiterRoot #backToKiosk{display:flex;width:100%;margin-top:8px;background:#fff;color:#12315c;border:1.5px solid #d5e0ec;height:46px;border-radius:12px;text-decoration:none;align-items:center;justify-content:center;font-weight:700;}',
+      '.pw-notice{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;background:#fff8e8;border:1px solid #f0d48a;color:#5c4814;border-radius:12px;padding:12px 16px;margin:0 0 16px;line-height:1.5;}',
+      '#recruiterRoot .pw-notice button{font:inherit;font-weight:700;background:#fff;color:#5c4814;border:1.5px solid #e2c56a;border-radius:999px;min-height:36px;height:36px;padding:0 12px;flex-shrink:0;}',
+      '.acct-row{display:flex;justify-content:flex-end;margin:0 0 16px;}',
+      '#recruiterRoot .acct-row .btn-outline{height:40px;min-height:40px;padding:0 16px;}',
+      '.pw-card{margin:0 0 24px;}',
+      '.pw-card h2{margin:0 0 8px;font-size:1.35rem;line-height:1.15;}',
+      '.pw-card label{display:block;margin-top:16px;}',
+      '.pw-card input{width:100%;margin-top:8px;}',
+      '.pw-msg{margin:0 0 8px;color:#8a2424;line-height:1.5;}',
+      '.pw-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;}',
       'button:disabled{opacity:.45;}',
       '@media (max-width:800px),(max-device-width:500px){.md{grid-template-columns:1fr;}.md-detail{display:none;}.md.is-detail .md-list{display:none;}.md.is-detail .md-detail{display:block;}.md-back{display:inline-flex;}#eventSetup .split{grid-template-columns:1fr;}.page-head{flex-wrap:wrap;align-items:center;}.page-head h2{flex:1 1 100%;font-size:1.45rem;}.count-pill{white-space:nowrap;}.shell.panel-open .rd{margin-right:0;}.detail-actions{display:grid;grid-template-columns:1fr 1fr;width:100%;}#recruiterRoot .mailto{grid-column:1 / -1;width:100%;justify-content:center;}#recruiterRoot .contact,#recruiterRoot .more,#recruiterRoot .more summary{width:100%;}}',
       '@media (max-width:599px),(max-device-width:500px){.topbar{min-height:64px;padding:8px 12px;align-items:center;}.top-logo{width:36px;height:36px;}.top-title-long{display:none;}.top-title-short{display:block;white-space:nowrap;font-size:.95rem;line-height:1.15;}.top-sub{display:none;}.top-actions{gap:6px;flex-shrink:0;}#recruiterRoot .top-pill{min-height:34px;height:34px;padding:0 10px;font-size:.8rem;}.tool-row{position:relative;overflow:hidden;margin-bottom:10px;}.tool-row::after{content:"";position:absolute;top:0;right:0;bottom:0;width:36px;background:linear-gradient(90deg,rgba(238,243,249,0),#eef3f9 88%);pointer-events:none;}.rd-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:100%;padding-right:28px;}.rd-tabs::-webkit-scrollbar{display:none;}.job-row{grid-template-columns:42px minmax(0,1fr) auto;}.open-posting{grid-column:2;}.info-grid{grid-template-columns:1fr;}}'
@@ -670,7 +733,7 @@
     root.innerHTML = '<div class="signin"><header class="topbar"><img class="top-logo" id="signLogo" alt="Greenville Police Department" src="' + esc(logo) + '"><div class="top-copy"><div class="top-title"><span class="top-title-long">Greenville Police | Recruiting</span><span class="top-title-short">GPD Recruiting</span></div><div class="top-sub">City of Greenville, North Carolina</div></div></header>' +
       '<div class="signin-wrap"><form class="signin-card" id="signInForm"><h1>Recruiter sign in</h1>' +
       '<p id="signInError" class="signin-error"' + (message ? '' : ' hidden') + '>' + esc(message || '') + '</p>' +
-      '<label for="signUser">Username</label><input id="signUser" name="username" autocomplete="username" required>' +
+      '<label for="signUser">Email</label><input id="signUser" name="username" type="email" autocomplete="username" required>' +
       '<label for="signPass">Password</label><div class="pw-field"><input id="signPass" name="password" type="password" autocomplete="current-password" required>' +
       '<button type="button" id="togglePass" class="pw-eye" aria-label="Show password">' + eyeSvg + '</button></div>' +
       '<button type="submit" id="signInBtn">Sign in</button>' +
@@ -688,16 +751,18 @@
     document.getElementById('signInForm').addEventListener('submit', function (ev) {
       ev.preventDefault();
       var btn = document.getElementById('signInBtn');
-      var user = document.getElementById('signUser').value;
+      var user = String(document.getElementById('signUser').value || '').trim().toLowerCase();
       var pass = document.getElementById('signPass').value;
       btn.disabled = true;
       window.setTimeout(function () {
-        if (user === 'recruiter' && pass === 'GPDdemo2026') {
+        var state = ensure();
+        if (user === DEMO_EMAIL && pass === currentPassword(state)) {
           try { sessionStorage.setItem('gpdDemoRecruiterAuth', '1'); } catch (e) {}
+          noticeDismissed = false;
           render();
           return;
         }
-        renderSignIn('Username or password is incorrect.');
+        renderSignIn('Email or password is incorrect.');
       }, 180);
     });
   }
