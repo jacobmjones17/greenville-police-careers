@@ -1409,6 +1409,144 @@
       .job-grid { gap: 12px; }
       .job-card { min-height: 80px; max-height: none; }
     }
+    /* Navy kiosk: short horizontal cards, badge beside the headline */
+    body:not([data-screen="landing"]) .badge-watermark { display: none !important; }
+    .badge-watermark {
+      top: 112px;
+      left: auto;
+      right: calc(40px + var(--safe-right));
+      width: 112px;
+      height: 112px;
+      transform: none;
+      opacity: 0.9;
+      z-index: 2;
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+    .hero { padding-right: 140px; }
+    body[data-screen="landing"] #screen-landing.screen.active { justify-content: center; }
+    .job-grid {
+      flex: 0 1 auto;
+      height: auto;
+      grid-template-rows: auto;
+      align-content: center;
+      align-self: center;
+      width: 100%;
+    }
+    .job-card {
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr) 46px;
+      grid-template-rows: auto;
+      align-items: center;
+      column-gap: 14px;
+      height: auto;
+      min-height: 0;
+      padding: 18px 18px;
+      background: #16365c;
+      border: 1px solid rgba(155, 206, 249, 0.38);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow: none;
+    }
+    .job-card:hover { transform: none; border-color: rgba(200, 224, 255, 0.7); }
+    .job-card:active { transform: scale(0.98); filter: brightness(1.15); }
+    .job-card .icon-tile { grid-column: 1; width: 56px; height: 56px; margin: 0; }
+    .job-card .icon-tile svg { width: 30px; height: 30px; }
+    .job-card-copy {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+      grid-column: 2;
+    }
+    .job-card .job-title {
+      margin: 0;
+      padding: 0;
+      align-self: stretch;
+      width: auto;
+      max-width: 100%;
+      text-align: left;
+      font-size: clamp(1.2rem, 1.8vw, 1.45rem);
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: block;
+      -webkit-line-clamp: unset;
+    }
+    .job-card .job-subtitle {
+      margin: 0;
+      padding: 0;
+      align-self: stretch;
+      width: auto;
+      max-width: 100%;
+      text-align: left;
+      font-size: 0.95rem;
+      line-height: 1.3;
+      color: #d5e2f2;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .job-card .card-arrow {
+      position: relative;
+      right: auto;
+      bottom: auto;
+      grid-column: 3;
+      justify-self: end;
+      margin: 0;
+    }
+    @media (min-width: 600px) and (orientation: landscape) and (min-height: 700px) {
+      .job-card { height: 176px; min-height: 160px; max-height: 190px; }
+      .job-grid.cards-1,
+      .job-grid.cards-2,
+      .job-grid.cards-3,
+      .job-grid.cards-4 { grid-template-rows: auto; align-content: center; }
+    }
+    @media (orientation: portrait) and (min-width: 600px) {
+      .job-grid,
+      .job-grid.cards-1,
+      .job-grid.cards-2,
+      .job-grid.cards-3,
+      .job-grid.cards-4,
+      .job-grid.cards-5,
+      .job-grid.cards-6,
+      .job-grid.cards-7,
+      .job-grid.cards-8 {
+        grid-template-columns: 1fr;
+        grid-template-rows: none;
+        align-content: center;
+      }
+      .job-grid.cards-3 .job-card:last-child,
+      .job-grid.cards-5 .job-card,
+      .job-grid.cards-5 .job-card:nth-child(4),
+      .job-grid.cards-5 .job-card:nth-child(5) { width: 100%; grid-column: auto; }
+      .job-card { height: auto; min-height: 112px; max-height: none; }
+    }
+    @media (max-width: 599px) {
+      .badge-watermark { width: 64px; height: 64px; top: 78px; right: 10px; opacity: 0.9; }
+      .hero { padding-right: 72px; }
+      .job-card {
+        height: auto;
+        min-height: 84px;
+        max-height: none;
+        grid-template-columns: 42px minmax(0, 1fr) 34px;
+        column-gap: 10px;
+        padding: 11px 12px;
+      }
+      .job-card .icon-tile { width: 42px; height: 42px; }
+      .job-card .icon-tile svg { width: 22px; height: 22px; }
+      .job-card .job-title { font-size: 0.95rem; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+      .job-card .job-subtitle { font-size: 0.75rem; }
+    }
+    @media (orientation: landscape) and (max-height: 699px) {
+      .badge-watermark { width: 52px; height: 52px; top: 8px; right: 88px; opacity: 0.85; }
+      .hero { padding-right: 64px; padding-top: 0; padding-bottom: 0; }
+      .job-card { height: auto; min-height: 72px; max-height: none; padding: 8px 10px; }
+      .job-grid { grid-template-rows: auto; align-content: center; }
+    }
   </style>
 </head>
 <body class="demo" data-screen="landing">
@@ -1431,7 +1569,7 @@
             <span class="dept-line-short">Greenville, NC</span>
           </p>
         </div>
-        <span class="demo-badge">DEMO</span>
+        <span class="demo-badge">Demo</span>
       </header>
 
       <div class="hero">
@@ -1511,7 +1649,7 @@
       departmentName: 'Greenville Police Department',
       departmentLine: 'City of Greenville, North Carolina',
       headline: 'Careers with Greenville Police',
-      subhead: 'Select a career to receive the job posting and application link by email.',
+      subhead: 'Choose a career and we’ll email you the application link.',
       logoUrl: 'gpd-logo.png',
       badgeWatermarkUrl: 'gpd-badge-watermark.png',
       thankYouResetSeconds: 8,
@@ -1564,7 +1702,7 @@
       document.getElementById('deptName').textContent = CONFIG.departmentName || 'Greenville Police Department';
       document.getElementById('deptLine').textContent = CONFIG.departmentLine || 'City of Greenville, North Carolina';
       document.getElementById('headline').textContent = CONFIG.headline || 'Careers with Greenville Police';
-      document.getElementById('subhead').textContent = CONFIG.subhead || 'Select a career to receive the job posting and application link by email.';
+      document.getElementById('subhead').textContent = CONFIG.subhead || 'Choose a career and we’ll email you the application link.';
       setupLogo(CONFIG.logoUrl, CONFIG.departmentName);
       setupWatermark(CONFIG.badgeWatermarkUrl);
 

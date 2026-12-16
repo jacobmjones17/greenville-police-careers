@@ -112,6 +112,9 @@
   var configRef = null;
   var tab = 'due';
   var flash = '';
+  var selectedId = '';
+  var phoneDetail = false;
+  var jobPanel = null;
 
   function render() {
     var root = document.getElementById('recruiterRoot');
@@ -125,64 +128,109 @@
       if (note) note.textContent = flash;
       flash = '';
     }
-    var badge = document.getElementById('dashBadge');
-    if (badge && configRef && configRef.badgeWatermarkUrl) {
-      badge.style.backgroundImage = 'url("' + String(configRef.badgeWatermarkUrl).replace(/"/g, '') + '")';
-    }
+    var logo = document.getElementById('dashLogo');
+    if (logo && configRef && configRef.logoUrl) logo.src = configRef.logoUrl;
     bind(root, state);
   }
 
-  function shell(state, events, leads) {
+  function eventSelect(state, events) {
     var opts = '<option value="all">All events</option>' + events.map(function (ev) {
       return '<option value="' + esc(ev) + '"' + (state.uiFilter === ev ? ' selected' : '') + '>' + esc(ev) + '</option>';
     }).join('');
-    return '' +
-      '<div class="rd-badge" id="dashBadge"></div>' +
-      '<div class="rd">' +
-      '<header class="rd-bar"><div class="rd-titles"><p class="rd-kicker">Recruiter</p><h1>' + esc(state.settings.eventName) + '</h1></div>' +
-      '<div class="rd-head-actions"><a class="rd-btn" href="./">Kiosk</a><button type="button" id="signOut">Sign out</button></div></header>' +
-      '<p class="rd-note">Demo data stays in this browser. Nothing is emailed. Sample rows are labeled.</p>' +
-      '<div class="rd-tools"><label class="event-field">Event <select id="eventFilter">' + opts + '</select></label>' +
+    return '<label class="event-field">Event <select id="eventFilter">' + opts + '</select></label>';
+  }
+  function topbar() {
+    var logo = configRef && configRef.logoUrl ? esc(configRef.logoUrl) : '';
+    return '<header class="topbar"><img class="top-logo" id="dashLogo" alt="" src="' + logo + '">' +
+      '<div class="top-copy"><div class="top-title">Greenville Police | Recruiting</div><div class="top-sub">City of Greenville, North Carolina</div></div>' +
+      '<div class="top-actions"><a class="top-pill" href="./">Kiosk</a><button type="button" class="top-pill" id="signOut">Sign out</button></div></header>';
+  }
+  function banner() {
+    return '<p class="demo-banner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span><strong>Demo mode:</strong> Demo data stays in this browser. Nothing is emailed. Sample rows are labeled.</span></p>';
+  }
+  function shell(state, events, leads) {
+    var select = eventSelect(state, events);
+    var tools = '<div class="tool-row">' + (tab === 'jobs' ? select : '') +
       '<nav class="rd-tabs" id="tabRow">' +
       tabBtn('due', 'Due today') + tabBtn('leads', 'Leads') + tabBtn('results', 'Results') +
-      tabBtn('event', 'Event setup') + tabBtn('jobs', 'Jobs') +
-      '</nav></div>' +
-      '<div id="rdPanel">' + panel(state, leads) + '</div></div>';
+      tabBtn('event', 'Event setup') + tabBtn('jobs', 'Jobs') + '</nav></div>';
+    return '<div class="shell' + (jobPanel ? ' panel-open' : '') + '">' + topbar() + '<div class="rd">' + tools + banner() +
+      '<div id="rdPanel">' + panel(state, events, leads, select) + '</div></div>' + slide(state) + '</div>';
   }
   function tabBtn(id, label) {
     return '<button type="button" class="rd-tab' + (tab === id ? ' on' : '') + '" data-tab="' + id + '">' + label + '</button>';
   }
-  function panel(state, leads) {
-    if (tab === 'results') return resultsHtml(leads);
+  function panel(state, events, leads, select) {
+    if (tab === 'results') return resultsHtml(leads, select);
     if (tab === 'event') return eventHtml(state);
     if (tab === 'jobs') return jobsHtml(state);
-    if (tab === 'leads') return '<section id="leadList">' + leads.map(cardHtml).join('') + '</section>';
-    var due = dueLeads(leads);
-    var up = upcoming(leads);
-    return '<section id="dueToday"><h2>Due today</h2>' + (due.length ? due.map(cardHtml).join('') : '<p class="rd-empty">Nothing due.</p>') +
-      '<h2>Upcoming</h2>' + (up.length ? up.map(cardHtml).join('') : '<p class="rd-empty">Nothing upcoming.</p>') + '</section>';
+    var rows = tab === 'leads' ? leads.slice() : dueLeads(leads);
+    return masterDetail(tab === 'leads' ? 'leadList' : 'dueToday', tab === 'leads' ? 'Leads' : 'Due today', rows, select);
   }
-  function cardHtml(lead) {
-    var badge = lead.deliveryStatus || 'Demo';
-    var role = lead.jobTitle || lead.jobId;
-    return '<article class="lead-card" data-id="' + esc(lead.id) + '">' +
-      '<header><h3>' + esc(lead.name) + (lead.sample ? ' <span class="sample">Sample</span>' : '') + '</h3>' +
-      '<span class="deliv deliv-' + esc(badge.toLowerCase()) + '">' + esc(badge) + '</span></header>' +
-      '<p class="meta">' + esc(role) + ' · ' + esc(lead.event) + '</p>' +
-      '<label>Notes <textarea class="note" rows="2">' + esc(lead.notes || '') + '</textarea></label>' +
-      '<label>Follow-up <input class="fdate" type="date" value="' + esc(lead.followUpDate || '') + '"></label>' +
-      '<div class="lead-actions">' +
-      '<a class="mailto" href="' + esc(mailto(lead)) + '">Email draft</a>' +
-      '<button type="button" class="done">Done</button>' +
+  function prettyDate(isoDate) {
+    var p = String(isoDate || '').split('-');
+    if (p.length !== 3) return isoDate || '';
+    return Number(p[1]) + '/' + Number(p[2]) + '/' + p[0];
+  }
+  function dueLabel(lead) {
+    var t = todayStr();
+    if (!lead.followUpDate || lead.followUpStatus === 'done') return '';
+    if (lead.followUpDate < t) return 'Overdue';
+    if (lead.followUpDate === t) return 'Due today';
+    return prettyDate(lead.followUpDate);
+  }
+  function masterDetail(sectionId, title, rows, select) {
+    if (!rows.some(function (l) { return l.id === selectedId; })) selectedId = rows[0] ? rows[0].id : '';
+    var count = rows.length + (rows.length === 1 ? ' follow-up' : ' follow-ups');
+    var list = rows.length ? rows.map(function (l) {
+      var label = dueLabel(l);
+      var pill = label ? '<span class="pill ' + (label === 'Overdue' ? 'pill-over' : 'pill-due') + '">' + esc(label) + '</span>' : '';
+      return '<button type="button" class="md-row' + (l.id === selectedId ? ' on' : '') + '" data-id="' + esc(l.id) + '">' +
+        '<span class="md-name">' + esc(l.name) + '</span><span class="md-meta">' + esc(l.jobTitle || l.jobId) + ' · ' + esc(l.event) + '</span>' + pill + '</button>';
+    }).join('') : '<p class="rd-empty">Nothing due.</p>';
+    var lead = null;
+    rows.forEach(function (l) { if (l.id === selectedId) lead = l; });
+    return '<section id="' + sectionId + '"><div class="page-head"><h2>' + title + ' <span class="count-pill">' + count + '</span></h2>' + select + '</div>' +
+      '<div class="md' + (phoneDetail ? ' is-detail' : '') + '"><div class="md-list">' + list + '</div><div class="md-detail">' +
+      (lead ? detailHtml(lead) : '<p class="rd-empty">Select a lead.</p>') + '</div></div></section>';
+  }
+  function statusPills(lead) {
+    var bits = [];
+    if (!lead.contacted) bits.push('<span class="pill pill-new">New</span>');
+    var d = lead.deliveryStatus || 'Demo';
+    var cls = 'pill-demo';
+    var label = d;
+    if (d === 'Sent') { cls = 'pill-sent'; label = 'Email sent'; }
+    else if (d === 'Failed' || d === 'Bounced') cls = 'pill-bad';
+    bits.push('<span class="pill ' + cls + '">' + esc(label) + '</span>');
+    if (lead.applied) bits.push('<span class="pill pill-applied">Applied</span>');
+    if (lead.sample) bits.push('<span class="pill pill-new">Sample</span>');
+    return bits.join('');
+  }
+  function detailHtml(lead) {
+    var mailIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>';
+    var note = lead.notes ? '<p class="lc-note">' + esc(lead.notes) + '</p>' : '<p class="lc-note muted">No notes yet.</p>';
+    return '<article class="lead-card detail-card" data-id="' + esc(lead.id) + '">' +
+      '<button type="button" class="md-back">Back</button>' +
+      '<div class="detail-top"><div><h3>' + esc(lead.name) + '</h3><p class="job-line">' + esc(lead.jobTitle || lead.jobId) + '</p></div>' +
+      '<span class="date-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>' + esc(prettyDate(lead.followUpDate)) + '</span></div>' +
+      '<div class="pill-row">' + statusPills(lead) + '</div>' +
+      '<p class="detail-label">Notes</p>' + note +
+      '<div class="detail-actions"><a class="mailto" href="' + esc(mailto(lead)) + '">' + mailIcon + 'Draft email</a>' +
+      '<button type="button" class="contact' + (lead.contacted ? ' on' : '') + '">Mark contacted</button>' +
+      '<details class="more"><summary>More</summary><div class="more-menu">' +
+      '<button type="button" class="applied">Mark applied</button>' +
       '<button type="button" class="snooze">Snooze 7 days</button>' +
-      '<button type="button" class="contact">' + (lead.contacted ? 'Contacted' : 'Mark contacted') + '</button>' +
-      '<button type="button" class="applied">' + (lead.applied ? 'Applied' : 'Mark applied') + '</button>' +
-      '</div>' +
-      '<label>Fix email <input class="remail" type="email" value="' + esc(lead.email) + '"></label>' +
-      '<button type="button" class="resend">Resend link</button>' +
-      '</article>';
+      '<button type="button" class="done">Done</button>' +
+      '<button type="button" class="edit-notes">Edit notes</button>' +
+      '<button type="button" class="edit-date">Change follow-up date</button>' +
+      '<button type="button" class="edit-email">Fix email &amp; resend</button></div></details></div>' +
+      '<div class="inline-editor notes-editor" hidden><label>Notes <textarea class="note" rows="3">' + esc(lead.notes || '') + '</textarea></label><button type="button" class="save-drawer">Save</button></div>' +
+      '<div class="inline-editor date-editor" hidden><label>Follow-up <input class="fdate" type="date" value="' + esc(lead.followUpDate || '') + '"></label><button type="button" class="save-date">Save</button></div>' +
+      '<div class="inline-editor email-editor" hidden><label>Fix email <input class="remail" type="email" value="' + esc(lead.email) + '"></label><button type="button" class="resend">Resend link</button></div>' +
+      '<div class="info-grid"><div><span>Event</span><strong>' + esc(lead.event) + '</strong></div><div><span>Email</span><strong>' + esc(lead.email) + '</strong></div></div></article>';
   }
-  function resultsHtml(leads) {
+  function resultsHtml(leads, select) {
     var map = {};
     leads.forEach(function (l) {
       var role = l.jobTitle || l.jobId;
@@ -199,48 +247,72 @@
     var body = rows.map(function (r) {
       return '<tr><td>' + esc(r.event) + '</td><td>' + esc(r.role) + '</td><td>' + r.signups + '</td><td>' + r.contacted + '</td><td>' + r.applied + '</td></tr>';
     }).join('');
-    return '<section id="resultsView"><h2>Career fair results</h2><div class="table-wrap"><table><thead><tr><th>Event</th><th>Role</th><th>Signups</th><th>Contacted</th><th>Applied</th></tr></thead><tbody>' +
+    return '<section id="resultsView"><div class="page-head"><h2>Career fair results</h2>' + select + '</div><div class="table-wrap"><table><thead><tr><th>Event</th><th>Role</th><th>Signups</th><th>Contacted</th><th>Applied</th></tr></thead><tbody>' +
       body + '</tbody><tfoot><tr><td colspan="2">Totals</td><td id="totalSignups">' + totals.signups + '</td><td id="totalContacted">' + totals.contacted + '</td><td id="totalApplied">' + totals.applied + '</td></tr></tfoot></table></div>' +
-      '<div class="lead-actions results-actions"><button type="button" id="copySummary">Copy summary</button><button type="button" id="csvExport">Download CSV</button><button type="button" id="resetDemo">Reset demo data</button></div></section>';
+      '<div class="results-actions"><button type="button" id="copySummary">Copy summary</button><button type="button" id="csvExport">Download CSV</button><button type="button" id="resetDemo">Reset demo data</button></div></section>';
+  }
+  function iconSvg(name) {
+    var paths = {
+      police: '<path d="M12 3 5 6.2v5.1C5 15.8 8 19.7 12 21c4-1.3 7-5.2 7-9.7V6.2L12 3Z"/>',
+      headset: '<path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/>',
+      paw: '<circle cx="8" cy="8" r="1.6"/><circle cx="16" cy="8" r="1.6"/><circle cx="6" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/><path d="M8.5 16.5c.7-1.8 6.3-1.8 7 0"/>',
+      briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5h8v2"/>',
+      shield: '<path d="M12 3 5 6v6c0 4 2.7 6.8 7 8 4.3-1.2 7-4 7-8V6l-7-3Z"/>',
+      star: '<path d="m12 3 2.2 4.8L19 8.6l-3.5 3.4.8 5L12 14.8 7.7 17l.8-5L5 8.6l4.8-.8L12 3Z"/>',
+      people: '<circle cx="9" cy="8" r="2.2"/><circle cx="16" cy="9" r="1.7"/><path d="M4.5 18c.6-2.3 2.3-3.5 4.5-3.5s3.9 1.2 4.5 3.5"/>',
+      car: '<path d="M4 15h16l-1.4-4.4A2 2 0 0 0 16.7 9H7.3a2 2 0 0 0-1.9 1.6L4 15Z"/><circle cx="7.5" cy="16.2" r="1.2"/><circle cx="16.5" cy="16.2" r="1.2"/>'
+    };
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' + (paths[name] || paths.briefcase) + '</svg>';
   }
   function eventHtml(state) {
     var boxes = state.jobs.map(function (job) {
       var on = state.settings.enabled.indexOf(job.id) !== -1;
-      return '<label class="check"><input type="checkbox" class="role" value="' + esc(job.id) + '"' + (on ? ' checked' : '') + '> ' + esc(job.title) + '</label>';
+      return '<label class="check"><input type="checkbox" class="role" value="' + esc(job.id) + '"' + (on ? ' checked' : '') + '><span>' + esc(job.title) + '</span></label>';
     }).join('');
-    return '<section id="eventSetup"><h2>Event setup</h2><label>Event name <input id="eventName" value="' + esc(state.settings.eventName) + '"></label>' +
-      '<div class="role-list">' + boxes + '</div>' +
-      '<button type="button" id="saveEvent">Save event</button><p id="eventMsg"></p>' +
-      '<form id="newJobForm" class="lead-card nest"><h2>New job for this event</h2>' +
-      '<label>Title <input id="newJobTitle" required></label>' +
-      '<label>Description <input id="newJobDesc" maxlength="140"></label>' +
-      '<label>Icon <select id="newJobIcon">' + iconOptions('briefcase') + '</select></label>' +
-      '<label>Application link <input id="newJobUrl" type="url" inputmode="url" placeholder="https://"></label>' +
-      '<p id="newJobMsg"></p>' +
-      '<button type="submit" id="createJob">Add job and turn it on</button></form></section>';
+    var preview = state.jobs.filter(function (job) { return state.settings.enabled.indexOf(job.id) !== -1; }).map(function (job) {
+      return '<article class="mini-job"><span class="mini-ico">' + iconSvg(job.icon) + '</span><div><strong>' + esc(job.title) + '</strong><p>' + esc(job.description || '') + '</p></div><span class="mini-arrow" aria-hidden="true">→</span></article>';
+    }).join('');
+    return '<section id="eventSetup"><h2 class="page-title">Event setup</h2><div class="split">' +
+      '<div class="white-card"><label class="field-label">Event name <input id="eventName" value="' + esc(state.settings.eventName) + '"></label>' +
+      '<p class="field-label">Roles shown on kiosk</p><div class="role-list">' + boxes + '</div>' +
+      '<button type="button" class="text-link" id="addEventJob"><span class="plus-badge" aria-hidden="true">+</span><span>Add a job for this event</span></button>' +
+      '<button type="button" class="btn-solid wide" id="saveEvent">Save event</button><p id="eventMsg"></p>' +
+      (jobPanel && jobPanel.mode === 'event' ? '' : '<p id="newJobMsg"></p>') + '</div>' +
+      '<aside class="white-card preview"><h3>Kiosk preview</h3><p class="hint">How this event will appear on the kiosk.</p><div id="kioskPreview">' + preview + '</div>' +
+      '<a class="btn-outline" id="openKiosk" href="./">Open kiosk</a></aside></div></section>';
   }
   function jobsHtml(state) {
     var rows = state.jobs.map(function (job, index) {
       return '<article class="job-row" data-id="' + esc(job.id) + '">' +
-        '<div class="job-row-copy"><strong>' + esc(job.title) + '</strong>' +
-        '<p>' + esc(job.description || 'No description') + '</p>' +
-        '<p class="meta">' + esc(ICON_LABELS[job.icon] || job.icon) + ' · ' + esc(job.postingUrl) + '</p></div>' +
-        '<div class="job-row-actions">' +
-        '<button type="button" class="job-up"' + (index === 0 ? ' disabled' : '') + '>Up</button>' +
-        '<button type="button" class="job-down"' + (index === state.jobs.length - 1 ? ' disabled' : '') + '>Down</button>' +
+        '<span class="job-ico">' + iconSvg(job.icon) + '</span>' +
+        '<div class="job-row-copy"><strong>' + esc(job.title) + '</strong><p>' + esc(job.description || '') + '</p></div>' +
+        '<a class="open-posting" href="' + esc(job.postingUrl) + '" target="_blank" rel="noopener">Open posting</a>' +
+        '<details class="row-menu"><summary aria-label="Job actions">…</summary><div class="menu">' +
         '<button type="button" class="job-edit">Edit</button>' +
-        '<button type="button" class="job-delete">Remove</button></div></article>';
+        '<button type="button" class="job-up"' + (index === 0 ? ' disabled' : '') + '>Move up</button>' +
+        '<button type="button" class="job-down"' + (index === state.jobs.length - 1 ? ' disabled' : '') + '>Move down</button>' +
+        '<button type="button" class="job-delete">Delete</button></div></details></article>';
     }).join('');
-    return '<section id="jobManager"><h2>Jobs</h2>' +
-      '<form id="jobForm" class="lead-card nest"><h2 id="jobFormTitle">Add a job</h2>' +
-      '<input type="hidden" id="jobEditId" value="">' +
-      '<label>Title <input id="jobTitle" required></label>' +
-      '<label>Description <input id="jobDesc" maxlength="140"></label>' +
-      '<label>Icon <select id="jobIcon">' + iconOptions('police') + '</select></label>' +
-      '<label>Application link <input id="jobUrl" type="url" inputmode="url" placeholder="https://"></label>' +
-      '<p id="jobMsg"></p>' +
-      '<div class="form-actions"><button type="submit" id="saveJob">Save job</button><button type="button" id="cancelJob">Cancel</button></div></form>' +
-      '<div id="jobList">' + rows + '</div></section>';
+    return '<section id="jobManager"><div class="page-head"><h2>Jobs</h2><button type="button" class="btn-solid" id="addJob">+ Add job</button></div><div id="jobList">' + rows + '</div></section>';
+  }
+  function slide(state) {
+    if (!jobPanel) return '';
+    if (jobPanel.mode === 'event' && tab === 'event') {
+      return '<div class="scrim" data-close="1"></div><aside class="slide" id="jobPanel"><div class="slide-head"><h2>Add a job</h2><button type="button" class="icon-x" id="cancelJob" aria-label="Close">×</button></div>' +
+        '<form id="newJobForm"><label>Title <input id="newJobTitle" required></label><label>Description <textarea id="newJobDesc" maxlength="140" rows="3"></textarea></label>' +
+        '<label>Icon <select id="newJobIcon">' + iconOptions('briefcase') + '</select></label>' +
+        '<label>Application link <input id="newJobUrl" type="url" inputmode="url" placeholder="https://"></label><p id="newJobMsg"></p>' +
+        '<button type="submit" class="btn-solid wide" id="createJob">Save job</button><button type="button" class="btn-outline wide" id="cancelJob2">Cancel</button></form></aside>';
+    }
+    if (tab !== 'jobs' || (jobPanel.mode !== 'add' && jobPanel.mode !== 'edit')) return '';
+    var job = jobPanel.mode === 'edit' ? jobById(jobPanel.id) : null;
+    return '<div class="scrim" data-close="1"></div><aside class="slide" id="jobPanel"><div class="slide-head"><h2 id="jobFormTitle">' + (job ? 'Edit job' : 'Add a job') + '</h2><button type="button" class="icon-x" id="cancelJob" aria-label="Close">×</button></div>' +
+      '<form id="jobForm"><input type="hidden" id="jobEditId" value="' + esc(job ? job.id : '') + '">' +
+      '<label>Title <input id="jobTitle" required value="' + esc(job ? job.title : '') + '"></label>' +
+      '<label>Description <textarea id="jobDesc" maxlength="140" rows="3">' + esc(job ? job.description : '') + '</textarea></label>' +
+      '<label>Icon <select id="jobIcon">' + iconOptions(job ? job.icon : 'police') + '</select></label>' +
+      '<label>Application link <input id="jobUrl" type="url" inputmode="url" placeholder="https://" value="' + esc(job ? job.postingUrl : '') + '"></label>' +
+      '<p id="jobMsg"></p><button type="submit" class="btn-solid wide" id="saveJob">Save job</button><button type="button" class="btn-outline wide" id="cancelJob2">Cancel</button></form></aside>';
   }
 
   function bind(root, state) {
@@ -250,11 +322,17 @@
       renderSignIn('');
     });
     root.querySelectorAll('.rd-tab').forEach(function (btn) {
-      btn.addEventListener('click', function () { tab = btn.getAttribute('data-tab'); render(); });
+      btn.addEventListener('click', function () { tab = btn.getAttribute('data-tab'); jobPanel = null; phoneDetail = false; render(); });
     });
     var filter = root.querySelector('#eventFilter');
     if (filter) filter.addEventListener('change', function () { state.uiFilter = filter.value; save(state); render(); });
-    root.querySelectorAll('.lead-card[data-id]').forEach(function (card) {
+    var back = root.querySelector('.md-back');
+    if (back) back.addEventListener('click', function () { phoneDetail = false; render(); });
+    root.querySelectorAll('.md-row').forEach(function (row) {
+      row.addEventListener('click', function () { selectedId = row.getAttribute('data-id'); phoneDetail = true; render(); });
+    });
+    var card = root.querySelector('.detail-card');
+    if (card) {
       var id = card.getAttribute('data-id');
       function patch(fn) {
         var st = ensure();
@@ -265,24 +343,36 @@
         save(st);
         render();
       }
-      card.querySelector('.note').addEventListener('change', function (e) {
-        patch(function (row) { row.notes = e.target.value; });
+      function showEditor(sel) {
+        var menu = card.querySelector('.more');
+        if (menu) menu.removeAttribute('open');
+        card.querySelectorAll('.inline-editor').forEach(function (el) { el.hidden = true; });
+        var box = card.querySelector(sel);
+        if (box) box.hidden = false;
+      }
+      var editNotes = card.querySelector('.edit-notes');
+      if (editNotes) editNotes.addEventListener('click', function () { showEditor('.notes-editor'); });
+      var editDate = card.querySelector('.edit-date');
+      if (editDate) editDate.addEventListener('click', function () { showEditor('.date-editor'); });
+      var editEmail = card.querySelector('.edit-email');
+      if (editEmail) editEmail.addEventListener('click', function () { showEditor('.email-editor'); });
+      card.querySelector('.save-drawer').addEventListener('click', function () {
+        patch(function (row) {
+          row.notes = card.querySelector('.note').value;
+          if (row.followUpStatus === 'done') row.followUpStatus = 'pending';
+        });
       });
-      card.querySelector('.fdate').addEventListener('change', function (e) {
-        patch(function (row) { row.followUpDate = e.target.value; row.followUpStatus = 'pending'; });
+      var saveDate = card.querySelector('.save-date');
+      if (saveDate) saveDate.addEventListener('click', function () {
+        patch(function (row) {
+          row.followUpDate = card.querySelector('.fdate').value;
+          if (row.followUpStatus === 'done' || row.followUpStatus === 'snoozed') row.followUpStatus = 'pending';
+        });
       });
-      card.querySelector('.done').addEventListener('click', function () {
-        patch(function (row) { row.followUpStatus = 'done'; });
-      });
-      card.querySelector('.snooze').addEventListener('click', function () {
-        patch(function (row) { row.followUpDate = iso(7); row.followUpStatus = 'snoozed'; });
-      });
-      card.querySelector('.contact').addEventListener('click', function () {
-        patch(function (row) { row.contacted = !row.contacted; row.contactedDate = row.contacted ? iso(0) : ''; });
-      });
-      card.querySelector('.applied').addEventListener('click', function () {
-        patch(function (row) { row.applied = !row.applied; });
-      });
+      card.querySelector('.done').addEventListener('click', function () { patch(function (row) { row.followUpStatus = 'done'; }); });
+      card.querySelector('.snooze').addEventListener('click', function () { patch(function (row) { row.followUpDate = iso(7); row.followUpStatus = 'snoozed'; }); });
+      card.querySelector('.contact').addEventListener('click', function () { patch(function (row) { row.contacted = !row.contacted; row.contactedDate = row.contacted ? iso(0) : ''; }); });
+      card.querySelector('.applied').addEventListener('click', function () { patch(function (row) { row.applied = !row.applied; }); });
       card.querySelector('.mailto').addEventListener('click', function () {
         var st = ensure();
         st.uiFilter = state.uiFilter;
@@ -292,15 +382,12 @@
         row.contactedDate = row.contactedDate || iso(0);
         save(st);
       });
-      card.querySelector('.resend').addEventListener('click', function () {
+      var resend = card.querySelector('.resend');
+      if (resend) resend.addEventListener('click', function () {
         var email = card.querySelector('.remail').value.trim();
-        patch(function (row) {
-          row.email = email;
-          row.deliveryStatus = 'Demo';
-          row.deliveryDetail = 'Demo resend — no email sent';
-        });
+        patch(function (row) { row.email = email; row.deliveryStatus = 'Demo'; row.deliveryDetail = 'Demo resend — no email sent'; });
       });
-    });
+    }
     var copy = root.querySelector('#copySummary');
     if (copy) copy.addEventListener('click', function () {
       var text = root.querySelector('#resultsView').innerText;
@@ -322,10 +409,7 @@
       a.click();
     });
     var reset = root.querySelector('#resetDemo');
-    if (reset) reset.addEventListener('click', function () {
-      localStorage.removeItem(KEY);
-      render();
-    });
+    if (reset) reset.addEventListener('click', function () { localStorage.removeItem(KEY); selectedId = ''; render(); });
     var saveEvent = root.querySelector('#saveEvent');
     if (saveEvent) saveEvent.addEventListener('click', function () {
       var st = ensure();
@@ -339,6 +423,17 @@
       save(st);
       msg.textContent = 'Saved. The kiosk will show ' + enabled.length + ' role' + (enabled.length === 1 ? '' : 's') + '.';
     });
+    var addEventJob = root.querySelector('#addEventJob');
+    if (addEventJob) addEventJob.addEventListener('click', function () { jobPanel = { mode: 'event' }; render(); });
+    var addJob = root.querySelector('#addJob');
+    if (addJob) addJob.addEventListener('click', function () { jobPanel = { mode: 'add' }; render(); });
+    function closePanel() { jobPanel = null; render(); }
+    var cancelJob = root.querySelector('#cancelJob');
+    if (cancelJob) cancelJob.addEventListener('click', closePanel);
+    var cancel2 = root.querySelector('#cancelJob2');
+    if (cancel2) cancel2.addEventListener('click', closePanel);
+    var scrim = root.querySelector('.scrim');
+    if (scrim) scrim.addEventListener('click', closePanel);
     var newJob = root.querySelector('#newJobForm');
     if (newJob) newJob.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -353,9 +448,11 @@
       if (norm.error) { msg.textContent = norm.error; return; }
       st.jobs.push(norm.job);
       if (st.settings.enabled.indexOf(norm.job.id) === -1) st.settings.enabled.push(norm.job.id);
-      var name = root.querySelector('#eventName').value.trim();
+      var nameEl = root.querySelector('#eventName');
+      var name = nameEl ? nameEl.value.trim() : '';
       if (name.length >= 2) st.settings.eventName = name;
       save(st);
+      jobPanel = null;
       flash = 'Added ' + norm.job.title + ' and turned it on.';
       render();
     });
@@ -381,26 +478,15 @@
         if (st.settings.enabled.indexOf(norm.job.id) === -1) st.settings.enabled.push(norm.job.id);
       }
       save(st);
+      jobPanel = null;
       render();
     });
-    var cancelJob = root.querySelector('#cancelJob');
-    if (cancelJob) cancelJob.addEventListener('click', function () { render(); });
     root.querySelectorAll('.job-row').forEach(function (row) {
       var id = row.getAttribute('data-id');
-      row.querySelector('.job-edit').addEventListener('click', function () {
-        var job = jobById(id);
-        if (!job) return;
-        root.querySelector('#jobEditId').value = job.id;
-        root.querySelector('#jobTitle').value = job.title;
-        root.querySelector('#jobDesc').value = job.description;
-        root.querySelector('#jobIcon').value = job.icon;
-        root.querySelector('#jobUrl').value = job.postingUrl;
-        root.querySelector('#jobFormTitle').textContent = 'Edit job';
-        root.querySelector('#saveJob').textContent = 'Save changes';
-      });
+      row.querySelector('.job-edit').addEventListener('click', function () { jobPanel = { mode: 'edit', id: id }; render(); });
       row.querySelector('.job-delete').addEventListener('click', function () {
         var st = ensure();
-        if (st.jobs.length <= 1) { document.getElementById('jobMsg').textContent = 'Keep at least one job.'; return; }
+        if (st.jobs.length <= 1) return;
         st.jobs = st.jobs.filter(function (j) { return j.id !== id; });
         st.settings.enabled = st.settings.enabled.filter(function (x) { return x !== id; });
         if (!st.settings.enabled.length) st.settings.enabled = [st.jobs[0].id];
@@ -438,85 +524,151 @@
     var style = document.createElement('style');
     style.id = 'rdCss';
     style.textContent = [
-      '#recruiterRoot{position:fixed;inset:0;z-index:5;overflow:auto;background:#051b37;color:#fff;font-family:Outfit,Segoe UI,system-ui,sans-serif;}',
-      '.rd-badge{position:fixed;left:50%;top:38%;width:min(92vmin,680px);height:min(92vmin,680px);transform:translate(-50%,-50%);background:center/contain no-repeat;opacity:.22;pointer-events:none;z-index:0;-webkit-mask-image:radial-gradient(circle,#000 42%,transparent 76%);mask-image:radial-gradient(circle,#000 42%,transparent 76%);}',
-      '.rd{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:16px 16px 32px;box-sizing:border-box;}',
-      '.rd-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:64px;border-bottom:1px solid #7fc5e7;padding:0 0 8px;margin:0 0 8px;}',
-      '.rd-titles{min-width:0;}',
-      '.rd-kicker{margin:0;letter-spacing:.14em;text-transform:uppercase;font-size:.72rem;color:#9bcef9;line-height:1.2;}',
-      '.rd h1{margin:0;font-size:1.35rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-      '.rd h2{margin:0 0 8px;font-size:1.05rem;}',
-      '.rd-head-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;}',
-      '.rd-note{margin:8px 0;color:#e8e7ef;font-size:.85rem;}',
-      '.rd-tools{display:flex;align-items:flex-end;gap:8px;margin:8px 0 16px;}',
-      '.event-field{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;width:min(220px,38vw);flex:0 0 auto;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#9bcef9;}',
-      '.rd-tabs{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;overflow-x:auto;flex:1;min-width:0;padding-bottom:2px;}',
-      '#recruiterRoot button,.mailto,.rd-btn{font:inherit;border-radius:999px;border:1.5px solid rgba(155,206,249,.5);background:rgba(6,30,56,.72);color:#fff;padding:8px 14px;min-height:44px;height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;line-height:1;}',
-      '.rd-tab{flex:0 0 auto;white-space:nowrap;}',
-      '#recruiterRoot a.rd-btn,#recruiterRoot #togglePass,#recruiterRoot #cancelJob{background:transparent;border-color:rgba(255,255,255,.45);color:#fff;}',
-      '#recruiterRoot #signInBtn,#recruiterRoot .mailto,#recruiterRoot #saveJob,#recruiterRoot #createJob,#recruiterRoot #saveEvent{background:#0a66c6;border-color:#9bcef9;color:#fff;font-weight:700;}',
-      '.signin{min-height:100dvh;display:grid;place-items:center;padding:24px 16px;position:relative;overflow:hidden;}',
-      '.signin-badge{position:absolute;left:50%;top:42%;width:min(92vmin,640px);height:min(92vmin,640px);transform:translate(-50%,-50%);background:center/contain no-repeat;opacity:.3;pointer-events:none;-webkit-mask-image:radial-gradient(circle,#000 42%,transparent 76%);mask-image:radial-gradient(circle,#000 42%,transparent 76%);}',
-      '.signin-card{position:relative;width:min(420px,100%);background:rgba(6,30,56,.55);border:1.5px solid rgba(155,206,249,.52);border-radius:22px;padding:24px 16px 16px;box-sizing:border-box;}',
-      '.signin-logo{width:72px;height:72px;object-fit:contain;background:#061426;border-radius:14px;border:1.5px solid rgba(255,255,255,.55);padding:6px;}',
-      '.signin-error{background:rgba(155,28,28,.35);border:1px solid rgba(255,180,180,.45);border-radius:10px;padding:8px 12px;margin:8px 0;}',
-      '.signin-card label,.lead-card label,.event-field{font-size:.72rem;}',
-      '.signin-card label{display:block;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin:8px 0 0;}',
-      '.signin-card input,.lead-card input,.lead-card textarea,.lead-card select,.event-field select,#eventName,#newJobTitle,#newJobDesc,#newJobIcon,#newJobUrl{width:100%;box-sizing:border-box;font:inherit;font-size:16px;border-radius:12px;border:1.5px solid rgba(155,206,249,.4);padding:8px 12px;margin-top:4px;background:rgba(255,255,255,.94);color:#0c121c;min-height:44px;}',
-      '.pw-row{display:flex;justify-content:flex-end;margin-top:8px;}',
-      '.pw-row button{min-height:36px;height:36px;font-size:.85rem;}',
-      '.signin-card .rd-btn,.signin-card button[type=submit]{width:100%;margin-top:8px;}',
-      'button:disabled{opacity:.45;cursor:default;}',
-      '.rd-tab.on{background:#0a66c6;}',
-      '.lead-card,.job-row{border:1px solid rgba(155,206,249,.45);background:rgba(6,30,56,.55);border-radius:16px;padding:16px;margin:0 0 8px;box-sizing:border-box;}',
-      '.lead-card.nest{margin-top:16px;}',
-      '.lead-card header{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px;}',
-      '.lead-card h3{margin:0;font-size:1.05rem;}',
-      '.sample{font-size:.68rem;border:1px solid #7fc5e7;border-radius:999px;padding:2px 6px;margin-left:6px;}',
-      '.deliv{font-size:.72rem;font-weight:700;border-radius:999px;padding:4px 8px;background:#0a66c6;}',
-      '.deliv-failed,.deliv-bounced{background:#8a2a2a;}',
-      '.meta,.rd-empty{color:#e8e7ef;font-size:.88rem;margin:0 0 8px;}',
-      '.lead-card label{display:block;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#9bcef9;margin:8px 0 0;}',
-      '.lead-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}',
-      '.lead-actions .mailto{grid-column:1 / -1;}',
-      '.resend,.form-actions button,#saveEvent,#createJob{margin-top:8px;}',
-      '.form-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}',
-      '.form-actions button{width:100%;margin-top:0;}',
-      '#saveEvent,#createJob{width:100%;}',
-      '.role-list{display:grid;gap:8px;margin:8px 0;}',
-      '#eventSetup .check{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid rgba(155,206,249,.35);border-radius:12px;background:rgba(6,30,56,.4);font-size:1rem;text-transform:none;letter-spacing:0;font-weight:600;color:#fff;}',
-      '#eventSetup .check input{width:20px;height:20px;min-height:20px;margin:0;}',
-      '.job-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;}',
+      '#recruiterRoot{position:fixed;inset:0;z-index:5;overflow:auto;background:#eef3f9;color:#12243c;font-family:Outfit,Segoe UI,system-ui,sans-serif;}',
+      '#recruiterRoot button{appearance:none;-webkit-appearance:none;font-family:inherit;margin:0;}',
+      '.shell{min-height:100%;}',
+      '.topbar{display:flex;align-items:center;gap:12px;background:#102a4c;color:#fff;padding:10px 20px;min-height:68px;position:sticky;top:0;z-index:4;}',
+      '#recruiterRoot .top-pill{border-radius:999px;border:1.5px solid rgba(255,255,255,.85);background:transparent;color:#fff;min-height:38px;height:38px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;cursor:pointer;box-sizing:border-box;font:inherit;font-weight:700;font-size:.9rem;}',
+      '.top-logo{width:44px;height:44px;object-fit:contain;background:transparent;flex-shrink:0;}',
+      '.top-copy{min-width:0;flex:1;}',
+      '.top-title{font-weight:800;font-size:1.15rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+      '.top-sub{font-size:.78rem;color:#c5d4e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+      '.top-actions{display:flex;gap:8px;flex-shrink:0;}',
+      '.rd-tab,#recruiterRoot .btn-solid,#recruiterRoot .btn-outline,#recruiterRoot .mailto,#recruiterRoot .contact{font:inherit;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;box-sizing:border-box;}',
+      '.rd{max-width:1100px;margin:0 auto;padding:16px 20px 40px;}',
+      '.tool-row{display:flex;align-items:center;gap:8px;margin-bottom:12px;}',
+      '.rd-tabs{display:flex;flex-wrap:wrap;gap:8px;min-width:0;}',
+      '.rd-tab{background:#fff;color:#24384f;border:1.5px solid #d5e0ec;height:40px;min-height:40px;padding:0 14px;}',
+      '.rd-tab.on{background:#1a6fd4;border-color:#1a6fd4;color:#fff;}',
+      '.event-field{display:flex;align-items:center;gap:8px;font-size:.72rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#5c6e84;}',
+      '.event-field select,.white-card input,.white-card textarea,.white-card select,.slide input,.slide textarea,.slide select,.inline-editor input,.inline-editor textarea{font:inherit;font-size:16px;border:1.5px solid #d5e0ec;border-radius:12px;padding:10px 12px;background:#fff;color:#12243c;min-height:44px;box-sizing:border-box;}',
+      '.event-field select{width:180px;height:40px;min-height:40px;border-radius:999px;padding:0 12px;}',
+      '.demo-banner{display:flex;align-items:flex-start;gap:8px;background:#e7f2fc;border:1px solid #c5ddf5;color:#1a3e66;border-radius:12px;padding:10px 14px;margin:0 0 18px;font-size:.92rem;}',
+      '.demo-banner svg{width:18px;height:18px;flex-shrink:0;margin-top:1px;color:#1a6fd4;}',
+      '.page-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;}',
+      '.page-head h2,.page-title{margin:0;font-size:1.7rem;letter-spacing:-.02em;}',
+      '.count-pill{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:#e7eef6;color:#3d5168;font-size:.85rem;font-weight:700;margin-left:8px;vertical-align:middle;}',
+      '.md{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start;}',
+      '.md-list{display:grid;gap:10px;min-width:0;}',
+      '.md-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name pill" "meta pill";gap:2px 8px;text-align:left;width:100%;background:#fff;border:1px solid #e1e8f0;border-radius:14px;padding:12px 14px;color:#12243c;cursor:pointer;font:inherit;}',
+      '.md-row.on{background:#e8f3ff;border-color:#8ebff0;}',
+      '.md-name{grid-area:name;font-weight:800;}',
+      '.md-meta{grid-area:meta;color:#5c6e84;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+      '.md-detail{min-width:0;}',
+      '.detail-card{background:#fff;border:1px solid #e1e8f0;border-radius:16px;padding:22px;box-shadow:0 8px 24px rgba(16,42,76,.04);}',
+      '.detail-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;}',
+      '.detail-card h3{margin:0;font-size:1.7rem;}',
+      '.job-line{margin:4px 0 0;color:#5c6e84;}',
+      '.date-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #d5e0ec;border-radius:10px;padding:6px 10px;color:#3d5168;font-size:.85rem;white-space:nowrap;}',
+      '.date-chip svg{width:16px;height:16px;}',
+      '.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;}',
+      '.pill-row .pill,.md-row>.pill{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;font-size:.78rem;font-weight:700;background:#eef3f8;color:#1a6fd4;border:none;min-height:0;}',
+      '.pill-due{background:#e7f1fb;color:#1a6fd4;}',
+      '.pill-over{background:#fdecec;color:#9b2c2c;}',
+      '.pill-new{background:#eef2f6;color:#3d5168;}',
+      '.pill-sent{background:#e5f6ea;color:#1b7a3a;}',
+      '.pill-bad{background:#fdecec;color:#9b2c2c;}',
+      '.pill-demo{background:#e7f1fb;color:#1a6fd4;}',
+      '.pill-applied{background:#e7f1fb;color:#1a6fd4;}',
+      '.detail-label{margin:8px 0 4px;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7b8da3;}',
+      '.lc-note{margin:0 0 14px;color:#12243c;}',
+      '.lc-note.muted{color:#7b8da3;}',
+      '.detail-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}',
+      '#recruiterRoot .mailto{background:#1a6fd4;border-color:#1a6fd4;color:#fff;font-weight:700;width:auto;height:42px;min-height:42px;}',
+      '#recruiterRoot .mailto svg{width:16px;height:16px;}',
+      '#recruiterRoot .contact,#recruiterRoot .more summary{background:#fff;color:#24384f;border:1.5px solid #d5e0ec;height:42px;min-height:42px;border-radius:999px;padding:0 14px;display:inline-flex;align-items:center;}',
+      '#recruiterRoot .contact.on{background:#e7f1fb;border-color:#1a6fd4;color:#1a6fd4;}',
+      '.more{position:relative;}',
+      '.more summary{list-style:none;cursor:pointer;}',
+      '.more summary::-webkit-details-marker{display:none;}',
+      '.more-menu{position:absolute;right:0;top:46px;background:#fff;border:1px solid #e1e8f0;border-radius:12px;box-shadow:0 10px 30px rgba(16,42,76,.12);min-width:220px;z-index:6;padding:6px;display:grid;}',
+      '.more-menu button{font:inherit;display:flex;align-items:center;background:#fff;color:#12243c;border:none;border-radius:10px;min-height:40px;height:auto;justify-content:flex-start;padding:8px 10px;width:100%;cursor:pointer;}',
+      '.inline-editor{margin-top:12px;}',
+      '.inline-editor label,.slide label,.field-label{display:block;font-size:.72rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#5c6e84;margin-top:10px;}',
+      '.inline-editor textarea,.inline-editor input,.slide input,.slide textarea,.slide select,.white-card input{width:100%;}',
+      '#recruiterRoot .btn-solid,#recruiterRoot #signInBtn,#recruiterRoot .save-drawer,#recruiterRoot .save-date,#recruiterRoot .resend{background:#1a6fd4;border:1.5px solid #1a6fd4;color:#fff;font-weight:700;height:42px;min-height:42px;border-radius:999px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;}',
+      '#recruiterRoot #saveEvent,#recruiterRoot #signInBtn{height:48px;min-height:48px;font-weight:800;}',
+      '.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px;padding-top:14px;border-top:1px solid #e6edf5;}',
+      '.info-grid span{display:block;font-size:.72rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#7b8da3;}',
+      '.info-grid strong{font-weight:600;word-break:break-word;}',
+      '.md-back{display:none;margin-bottom:8px;background:#fff;color:#12315c;border:1.5px solid #d5e0ec;border-radius:999px;font:inherit;font-weight:700;min-height:40px;padding:0 14px;}',
+      '.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:16px;align-items:start;}',
+      '.split>.white-card{align-self:start;height:auto;}',
+      '.white-card{background:#fff;border:1px solid #e1e8f0;border-radius:16px;padding:18px;box-shadow:0 8px 24px rgba(16,42,76,.04);}',
+      '.role-list{display:grid;gap:8px;margin:8px 0 12px;}',
+      '#eventSetup .check{position:relative;display:flex;align-items:center;min-height:48px;padding:8px 12px 8px 48px;border:1px solid #d5e0ec;border-radius:12px;background:#fff;color:#12243c;font-weight:650;cursor:pointer;}',
+      '#eventSetup .check input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none;}',
+      '#eventSetup .check::before{content:"";position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;border-radius:6px;border:2px solid #b7c6d8;background:#fff;box-sizing:border-box;}',
+      '#eventSetup .check:has(input:checked)::before{background:#1a6fd4;border-color:#1a6fd4;}',
+      '#eventSetup .check:has(input:checked)::after{content:"";position:absolute;left:21px;top:50%;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-60%) rotate(45deg);}',
+      '#recruiterRoot .text-link{display:inline-flex;align-items:center;gap:10px;background:transparent;border:none;color:#1a6fd4;font-family:inherit;font-size:.95rem;font-weight:650;line-height:1.25;padding:10px 0;height:auto;min-height:40px;cursor:pointer;text-align:left;}',
+      '#recruiterRoot .text-link .plus-badge{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;background:#e7f1fb;color:#1a6fd4;font-size:1.15rem;font-weight:800;line-height:1;flex-shrink:0;}',
+      '#recruiterRoot #saveEvent.wide{margin-top:8px;}',
+      '.preview h3{margin:0 0 4px;}',
+      '.hint,.rd-empty{color:#5c6e84;margin:0 0 10px;}',
+      '.mini-job{display:grid;grid-template-columns:36px minmax(0,1fr) 28px;gap:8px;align-items:center;background:#12315c;color:#fff;border-radius:12px;padding:10px;margin:0 0 8px;}',
+      '.mini-ico{color:#9bcef9;}',
+      '.mini-ico svg,.job-ico svg{width:26px;height:26px;}',
+      '.mini-job p{margin:2px 0 0;color:#c5d6ea;font-size:.75rem;}',
+      '.mini-arrow{width:26px;height:26px;border-radius:50%;background:#1a6fd4;display:grid;place-items:center;font-size:.8rem;}',
+      '#recruiterRoot .btn-outline{background:#fff;color:#1a6fd4;border:1.5px solid #1a6fd4;height:44px;min-height:44px;font-weight:700;padding:0 16px;}',
+      '#recruiterRoot #openKiosk,#recruiterRoot .btn-outline.wide{width:100%;margin-top:8px;}',
+      '.job-row{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;gap:12px;align-items:center;background:#fff;border:1px solid #e1e8f0;border-radius:14px;padding:12px 14px;margin:0 0 10px;}',
+      '.job-ico{width:42px;height:42px;border-radius:12px;background:#e7f1fb;color:#1a6fd4;display:grid;place-items:center;}',
       '.job-row-copy{min-width:0;}',
-      '.job-row-copy p{margin:4px 0 0;}',
-      '.job-row-copy .meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
-      '.job-row-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;}',
-      '.table-wrap{overflow:auto;border:1px solid rgba(155,206,249,.35);border-radius:12px;background:rgba(6,30,56,.4);}',
-      'table{width:100%;border-collapse:collapse;font-size:.9rem;}',
-      'th,td{border-bottom:1px solid rgba(155,206,249,.3);text-align:left;padding:8px;}',
-      '#jobMsg,#newJobMsg,#eventMsg{min-height:1.2em;margin:8px 0 0;color:#9bcef9;}',
-      '.results-actions{grid-template-columns:repeat(3,minmax(0,1fr));}',
-      '@media (min-width:840px){.lead-actions{grid-template-columns:repeat(4,minmax(0,1fr));}.lead-actions .mailto{grid-column:1 / -1;}}',
-      '@media (max-width:700px){.rd h1{font-size:1.05rem;}.job-row{grid-template-columns:1fr;}.results-actions{grid-template-columns:1fr;}}'
+      '.job-row-copy p{margin:2px 0 0;color:#5c6e84;font-size:.88rem;}',
+      '.open-posting{color:#1a6fd4;font-weight:700;text-decoration:none;white-space:nowrap;}',
+      '.row-menu{position:relative;}',
+      '.row-menu summary{width:36px;height:36px;min-height:36px;border-radius:10px;border:1px solid #d5e0ec;background:#fff;color:#24384f;display:grid;place-items:center;cursor:pointer;list-style:none;font-weight:800;}',
+      '.row-menu summary::-webkit-details-marker{display:none;}',
+      '.menu{position:absolute;right:0;top:40px;background:#fff;border:1px solid #e1e8f0;border-radius:12px;box-shadow:0 10px 24px rgba(16,42,76,.12);min-width:150px;z-index:5;padding:6px;display:grid;}',
+      '.menu button{font:inherit;display:flex;align-items:center;background:#fff;color:#12243c;border:none;border-radius:10px;justify-content:flex-start;height:36px;min-height:36px;padding:8px 10px;cursor:pointer;}',
+      '.shell.panel-open .rd{margin-right:min(420px,100%);}',
+      '.scrim{position:fixed;inset:0;background:rgba(16,32,56,.28);z-index:20;}',
+      '.slide{position:fixed;top:0;right:0;height:100%;width:min(420px,100%);background:#fff;z-index:21;padding:18px 18px 28px;overflow:auto;box-shadow:-12px 0 40px rgba(16,32,56,.18);box-sizing:border-box;}',
+      '.slide-head{display:flex;align-items:center;justify-content:space-between;}',
+      '.slide-head h2{margin:0;font-size:1.25rem;}',
+      '#recruiterRoot .icon-x{width:36px;height:36px;min-height:36px;border:none;border-radius:10px;background:transparent;color:#12243c;font-size:1.4rem;}',
+      '#recruiterRoot .wide{width:100%;margin-top:10px;}',
+      '.table-wrap{overflow:auto;background:#fff;border:1px solid #e1e8f0;border-radius:14px;}',
+      'table{width:100%;border-collapse:collapse;}',
+      'th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #e6edf5;}',
+      '.results-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}',
+      '#recruiterRoot .results-actions button{font:inherit;font-weight:700;background:#fff;color:#12315c;border:1.5px solid #d5e0ec;border-radius:999px;min-height:40px;height:40px;padding:0 14px;display:inline-flex;align-items:center;}',
+      '#jobMsg,#newJobMsg,#eventMsg{min-height:1.2em;color:#1a6fd4;margin:8px 0 0;}',
+      '.signin{min-height:100%;background:#eef3f9;}',
+      '.signin .topbar{position:sticky;}',
+      '.signin-wrap{display:grid;place-items:center;padding:28px 16px 40px;}',
+      '.signin-card{width:min(440px,100%);background:#fff;border:1px solid #e1e8f0;border-radius:18px;padding:22px;box-shadow:0 10px 30px rgba(16,42,76,.06);box-sizing:border-box;}',
+      '.signin-card h1{margin:0 0 8px;font-size:1.6rem;}',
+      '.signin-error{background:#fdecec;color:#8a2424;border-radius:10px;padding:10px 12px;margin:0 0 8px;}',
+      '.signin-card label{display:block;font-size:.72rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#5c6e84;margin-top:10px;}',
+      '.signin-card input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;border:1.5px solid #d5e0ec;border-radius:12px;padding:12px;margin-top:4px;min-height:48px;}',
+      '.pw-field{position:relative;}',
+      '.pw-field input{padding-right:48px;margin-top:0;}',
+      '.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;min-height:40px;padding:0;border:none;border-radius:10px;background:transparent;color:#5c6e84;}',
+      '.pw-eye svg{width:22px;height:22px;display:block;margin:0 auto;}',
+      '#recruiterRoot #signInBtn{width:100%;margin-top:14px;}',
+      '#recruiterRoot #backToKiosk{display:flex;width:100%;margin-top:8px;background:#fff;color:#12315c;border:1.5px solid #d5e0ec;height:46px;border-radius:12px;text-decoration:none;align-items:center;justify-content:center;font-weight:700;}',
+      'button:disabled{opacity:.45;}',
+      '@media (max-width:800px){.md{grid-template-columns:1fr;}.md-detail{display:none;}.md.is-detail .md-list{display:none;}.md.is-detail .md-detail{display:block;}.md-back{display:inline-flex;}.split{grid-template-columns:1fr;}.page-head{flex-wrap:wrap;align-items:center;}.page-head h2{flex:1 1 100%;font-size:1.45rem;}.count-pill{white-space:nowrap;}.shell.panel-open .rd{margin-right:0;}}',
+      '@media (max-width:599px){.top-title{white-space:normal;font-size:1rem;}.top-sub{white-space:normal;}.topbar{align-items:flex-start;}.rd-tabs{flex-wrap:wrap;}.job-row{grid-template-columns:42px minmax(0,1fr) auto;}.open-posting{grid-column:2;}.info-grid{grid-template-columns:1fr;}}'
     ].join('');
     document.head.appendChild(style);
   }
 
   function renderSignIn(message) {
     var root = document.getElementById('recruiterRoot');
-    var badge = configRef && configRef.badgeWatermarkUrl ? configRef.badgeWatermarkUrl : '';
     var logo = configRef && configRef.logoUrl ? configRef.logoUrl : '';
-    root.innerHTML = '<div class="signin" id="signInPage"><div class="signin-badge" id="signBadge"></div><form class="signin-card" id="signInForm">' +
-      '<img class="signin-logo" id="signLogo" alt="Greenville Police Department">' +
-      '<p class="rd-kicker">Greenville Police</p><h1>Recruiter sign in</h1>' +
+    var eyeSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    root.innerHTML = '<div class="signin"><header class="topbar"><img class="top-logo" id="signLogo" alt="Greenville Police Department" src="' + esc(logo) + '"><div class="top-copy"><div class="top-title">Greenville Police | Recruiting</div><div class="top-sub">City of Greenville, North Carolina</div></div></header>' +
+      '<div class="signin-wrap"><form class="signin-card" id="signInForm"><h1>Recruiter sign in</h1>' +
       '<p id="signInError" class="signin-error"' + (message ? '' : ' hidden') + '>' + esc(message || '') + '</p>' +
       '<label for="signUser">Username</label><input id="signUser" name="username" autocomplete="username" required>' +
-      '<label for="signPass">Password</label><input id="signPass" name="password" type="password" autocomplete="current-password" required>' +
-      '<div class="pw-row"><button type="button" id="togglePass">Show password</button></div>' +
+      '<label for="signPass">Password</label><div class="pw-field"><input id="signPass" name="password" type="password" autocomplete="current-password" required>' +
+      '<button type="button" id="togglePass" class="pw-eye" aria-label="Show password">' + eyeSvg + '</button></div>' +
       '<button type="submit" id="signInBtn">Sign in</button>' +
-      '<a class="rd-btn" id="backToKiosk" href="./">Back to kiosk</a></form></div>';
-    var badgeEl = document.getElementById('signBadge');
-    if (badge) badgeEl.style.backgroundImage = 'url("' + String(badge).replace(/"/g, '') + '")';
+      '<a class="rd-btn" id="backToKiosk" href="./">Back to kiosk</a></form></div></div>';
     var logoEl = document.getElementById('signLogo');
     if (logo) logoEl.src = logo;
     else logoEl.hidden = true;
@@ -524,7 +676,8 @@
       var input = document.getElementById('signPass');
       var show = input.type === 'password';
       input.type = show ? 'text' : 'password';
-      this.textContent = show ? 'Hide password' : 'Show password';
+      this.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      this.setAttribute('aria-pressed', show ? 'true' : 'false');
     });
     document.getElementById('signInForm').addEventListener('submit', function (ev) {
       ev.preventDefault();
