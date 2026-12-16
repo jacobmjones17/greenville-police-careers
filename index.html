@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
@@ -50,7 +50,7 @@
       -webkit-tap-highlight-color: transparent;
       -webkit-text-size-adjust: 100%;
       overflow: hidden;
-      overflow-x: hidden;
+      overflow-x: clip;
       touch-action: manipulation;
       font-size: 18px;
     }
@@ -437,14 +437,47 @@
     .career-aside {
       position: relative;
       overflow: hidden;
-      padding: 24px;
+      padding: 22px 22px 20px;
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      gap: 10px;
+      justify-content: flex-start;
+      align-items: stretch;
+      gap: 0;
+      background: #16365c;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
-
-    .career-aside .icon-tile { margin-bottom: 8px; }
+    .aside-mark {
+      position: absolute;
+      right: -6px;
+      bottom: -10px;
+      width: 148px;
+      height: 148px;
+      background: var(--badge-url) center / contain no-repeat;
+      opacity: 0.16;
+      pointer-events: none;
+    }
+    .aside-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .aside-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      min-width: 0;
+    }
+    .career-aside .icon-tile {
+      width: 72px;
+      height: 72px;
+      margin: 0;
+      flex-shrink: 0;
+      border-radius: 16px;
+    }
+    .career-aside .icon-tile svg { width: 36px; height: 36px; }
+    .aside-back { flex-shrink: 0; }
 
     .aside-kicker {
       margin: 0;
@@ -456,24 +489,69 @@
     }
 
     .aside-title {
-      margin: 0;
-      font-size: clamp(1.4rem, 2.4vw, 1.85rem);
+      margin: 2px 0 0;
+      font-size: clamp(1.45rem, 2.2vw, 1.85rem);
       font-weight: 800;
+      line-height: 1.15;
     }
 
     .aside-hook {
-      margin: 0;
+      margin: 6px 0 0;
       color: var(--muted);
-      line-height: 1.4;
+      line-height: 1.35;
+    }
+    .aside-next {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(155, 206, 249, 0.35);
+    }
+    .aside-next-label {
+      margin: 0 0 10px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--tile);
+    }
+    .next-steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+    .next-steps li {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      font-size: 0.95rem;
+      line-height: 1.3;
+      color: #e8eef6;
+    }
+    .next-steps span {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #1a6fd4;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.85rem;
     }
 
     .form-panel {
-      padding: 24px 26px 20px;
+      padding: 22px 24px 18px;
       display: flex;
       flex-direction: column;
       min-height: 0;
       overflow: auto;
+      background: #16365c;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
+    #leadForm { display: flex; flex-direction: column; }
 
     .form-actions-top { margin-bottom: 10px; }
 
@@ -518,7 +596,7 @@
     }
     .error-banner.visible { display: block; }
 
-    .field { margin-bottom: 14px; }
+    .field { margin-bottom: 12px; }
 
     .field label {
       display: block;
@@ -1567,6 +1645,44 @@
       .job-card { height: auto; min-height: 72px; max-height: none; padding: 8px 10px; }
       .job-grid { grid-template-rows: auto; align-content: center; }
     }
+    @media (min-width: 600px) and (orientation: landscape) and (min-height: 700px) {
+      .form-shell { align-items: stretch; height: 100%; }
+      .form-panel h2 { margin-bottom: 12px; }
+      .field { margin-bottom: 10px; }
+      .field input { min-height: 48px; padding: 10px 12px; }
+      .submit-btn { margin-top: 6px; }
+    }
+    @media (orientation: portrait) and (min-width: 600px),
+           (max-width: 599px),
+           (orientation: landscape) and (max-height: 699px) {
+      .aside-next, .aside-mark, .aside-hook { display: none; }
+      .career-aside { padding: 12px 14px; justify-content: center; }
+      .aside-top { width: 100%; align-items: center; }
+      .aside-head { align-items: center; }
+      .aside-kicker { display: none; }
+      .aside-title { font-size: 1.12rem; margin: 0; }
+      .career-aside .icon-tile { width: 48px; height: 48px; }
+      .career-aside .icon-tile svg { width: 24px; height: 24px; }
+    }
+    @media (max-width: 599px), (orientation: landscape) and (max-height: 699px) {
+      body[data-screen="form"] .stage { height: 100dvh; max-height: 100dvh; overflow: hidden; }
+      body[data-screen="form"] .app { height: 100%; max-height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 2px; }
+      body[data-screen="form"] main { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+      body[data-screen="form"] #screen-form.active { position: absolute; inset: 0; height: auto; min-height: 0; overflow: hidden; transform: none; }
+      body[data-screen="form"] .form-shell { height: 100%; min-height: 0; max-height: 100%; }
+      body[data-screen="form"] .form-panel { min-height: 0; overflow: auto; padding-bottom: 8px; }
+    }
+    @media (orientation: portrait) and (min-width: 600px) {
+      body[data-screen="form"] #screen-form.active { position: relative; inset: auto; height: auto; }
+      body[data-screen="form"] .form-shell { height: auto; max-height: none; align-items: start; }
+      body[data-screen="form"] .form-panel { height: auto; flex: 0 0 auto; }
+    }
+    @media (max-width: 599px) {
+      .career-aside .icon-tile { width: 42px; height: 42px; }
+      .career-aside .icon-tile svg { width: 22px; height: 22px; }
+      .aside-title { font-size: 1rem; }
+      .aside-back { min-height: 40px; padding: 8px 12px; }
+    }
   </style>
 </head>
 <body class="demo" data-screen="landing">
@@ -1606,17 +1722,28 @@
         <section class="screen" id="screen-form" inert aria-label="Your contact information">
           <div class="form-shell">
             <aside class="career-aside">
-              <div class="icon-tile" id="formJobIcon"></div>
-              <div>
-                <p class="aside-kicker">You selected</p>
-                <h2 class="aside-title" id="formJobTitle"></h2>
-                <p class="aside-hook" id="formJobHook"></p>
+              <div class="aside-mark" aria-hidden="true"></div>
+              <div class="aside-top">
+                <div class="aside-head">
+                  <div class="icon-tile" id="formJobIcon"></div>
+                  <div>
+                    <p class="aside-kicker">You selected</p>
+                    <h2 class="aside-title" id="formJobTitle"></h2>
+                    <p class="aside-hook" id="formJobHook"></p>
+                  </div>
+                </div>
+                <button type="button" class="back-btn aside-back" id="formBack">Back</button>
+              </div>
+              <div class="aside-next">
+                <p class="aside-next-label">What happens next</p>
+                <ol class="next-steps">
+                  <li><span>1</span> We email you the job posting and application link.</li>
+                  <li><span>2</span> Apply online when you're ready.</li>
+                  <li><span>3</span> A recruiter may follow up with you.</li>
+                </ol>
               </div>
             </aside>
             <div class="form-panel">
-              <div class="form-actions-top">
-                <button type="button" class="back-btn" id="formBack">Back</button>
-              </div>
               <h2>Where should we send the posting?</h2>
               <div class="error-banner" id="formError" role="alert"></div>
               <form id="leadForm" novalidate>
@@ -1768,7 +1895,7 @@
       const panel = document.querySelector('.form-panel');
       if (!panel) return;
       function scrollIntoViewIfNeeded(el) {
-        if (!window.matchMedia('(max-width: 599px)').matches) return;
+        if (!window.matchMedia('(max-width: 900px), (max-height: 820px)').matches) return;
         window.requestAnimationFrame(function () {
           setTimeout(function () {
             el.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -1798,8 +1925,10 @@
       }
       const img = new Image();
       img.onload = function () {
-        el.style.backgroundImage = 'url("' + src.replace(/"/g, '') + '")';
+        var safe = src.replace(/"/g, '');
+        el.style.backgroundImage = 'url("' + safe + '")';
         el.style.display = 'block';
+        document.documentElement.style.setProperty('--badge-url', 'url("' + safe + '")');
       };
       img.onerror = function () {
         el.style.display = 'none';

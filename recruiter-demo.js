@@ -181,13 +181,14 @@
   }
   function masterDetail(sectionId, title, rows, select) {
     if (!rows.some(function (l) { return l.id === selectedId; })) selectedId = rows[0] ? rows[0].id : '';
-    var count = rows.length + (rows.length === 1 ? ' follow-up' : ' follow-ups');
+    var unit = sectionId === 'leadList' ? 'lead' : 'follow-up';
+    var count = rows.length + ' ' + unit + (rows.length === 1 ? '' : 's');
     var list = rows.length ? rows.map(function (l) {
       var label = dueLabel(l);
       var pill = label ? '<span class="pill ' + (label === 'Overdue' ? 'pill-over' : 'pill-due') + '">' + esc(label) + '</span>' : '';
       return '<button type="button" class="md-row' + (l.id === selectedId ? ' on' : '') + '" data-id="' + esc(l.id) + '">' +
         '<span class="md-name">' + esc(l.name) + '</span><span class="md-meta">' + esc(l.jobTitle || l.jobId) + ' · ' + esc(l.event) + '</span>' + pill + '</button>';
-    }).join('') : '<p class="rd-empty">Nothing due.</p>';
+    }).join('') : '<p class="rd-empty">' + (sectionId === 'leadList' ? 'No leads yet.' : 'Nothing due.') + '</p>';
     var lead = null;
     rows.forEach(function (l) { if (l.id === selectedId) lead = l; });
     return '<section id="' + sectionId + '"><div class="page-head"><h2>' + title + ' <span class="count-pill">' + count + '</span></h2>' + select + '</div>' +
@@ -524,9 +525,9 @@
     var style = document.createElement('style');
     style.id = 'rdCss';
     style.textContent = [
-      '#recruiterRoot{position:fixed;inset:0;z-index:5;overflow:auto;background:#eef3f9;color:#12243c;font-family:Outfit,Segoe UI,system-ui,sans-serif;}',
+      '#recruiterRoot{position:fixed;inset:0;z-index:5;width:100%;max-width:100%;overflow-x:clip;overflow-y:auto;background:#eef3f9;color:#12243c;font-family:Outfit,Segoe UI,system-ui,sans-serif;}',
       '#recruiterRoot button{appearance:none;-webkit-appearance:none;font-family:inherit;margin:0;}',
-      '.shell{min-height:100%;}',
+      '.shell{min-height:100%;min-width:0;max-width:100%;}',
       '.topbar{display:flex;align-items:center;gap:12px;background:#102a4c;color:#fff;padding:10px 20px;min-height:68px;position:sticky;top:0;z-index:4;}',
       '#recruiterRoot .top-pill{border-radius:999px;border:1.5px solid rgba(255,255,255,.85);background:transparent;color:#fff;min-height:38px;height:38px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;cursor:pointer;box-sizing:border-box;font:inherit;font-weight:700;font-size:.9rem;}',
       '.top-logo{width:44px;height:44px;object-fit:contain;background:transparent;flex-shrink:0;}',
@@ -536,7 +537,7 @@
       '.top-sub{font-size:.78rem;color:#c5d4e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
       '.top-actions{display:flex;gap:8px;flex-shrink:0;}',
       '.rd-tab,#recruiterRoot .btn-solid,#recruiterRoot .btn-outline,#recruiterRoot .mailto,#recruiterRoot .contact{font:inherit;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;box-sizing:border-box;}',
-      '.rd{max-width:1100px;margin:0 auto;padding:16px 20px 40px;}',
+      '.rd{width:100%;max-width:1100px;min-width:0;margin:0 auto;padding:16px 20px 40px;box-sizing:border-box;}',
       '.tool-row{display:flex;align-items:center;gap:8px;margin-bottom:12px;}',
       '.rd-tabs{display:flex;flex-wrap:wrap;gap:8px;min-width:0;}',
       '.rd-tab{background:#fff;color:#24384f;border:1.5px solid #d5e0ec;height:40px;min-height:40px;padding:0 14px;white-space:nowrap;flex-shrink:0;}',
@@ -544,17 +545,18 @@
       '.event-field{display:flex;align-items:center;gap:8px;font-size:.72rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#5c6e84;}',
       '.event-field select,.white-card input,.white-card textarea,.white-card select,.slide input,.slide textarea,.slide select,.inline-editor input,.inline-editor textarea{font:inherit;font-size:16px;border:1.5px solid #d5e0ec;border-radius:12px;padding:10px 12px;background:#fff;color:#12243c;min-height:44px;box-sizing:border-box;}',
       '.event-field select{width:180px;height:40px;min-height:40px;border-radius:999px;padding:0 12px;}',
-      '.demo-banner{display:flex;align-items:flex-start;gap:8px;background:#e7f2fc;border:1px solid #c5ddf5;color:#1a3e66;border-radius:12px;padding:10px 14px;margin:0 0 18px;font-size:.92rem;}',
+      '.demo-banner{display:flex;align-items:flex-start;gap:8px;background:#e7f2fc;border:1px solid #c5ddf5;color:#1a3e66;border-radius:12px;padding:10px 14px;margin:0 0 18px;font-size:.92rem;min-width:0;max-width:100%;box-sizing:border-box;}',
+      '.demo-banner span{min-width:0;overflow-wrap:anywhere;}',
       '.demo-banner svg{width:18px;height:18px;flex-shrink:0;margin-top:1px;color:#1a6fd4;}',
       '.page-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;}',
       '.page-head h2,.page-title{margin:0;font-size:1.7rem;letter-spacing:-.02em;}',
       '.count-pill{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:#e7eef6;color:#3d5168;font-size:.85rem;font-weight:700;margin-left:8px;vertical-align:middle;}',
-      '.md{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start;}',
+      '.md{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start;min-width:0;width:100%;}',
       '.md-list{display:grid;gap:10px;min-width:0;}',
       '.md-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name pill" "meta pill";gap:2px 8px;text-align:left;width:100%;background:#fff;border:1px solid #e1e8f0;border-radius:14px;padding:12px 14px;color:#12243c;cursor:pointer;font:inherit;}',
       '.md-row.on{background:#e8f3ff;border-color:#8ebff0;}',
       '.md-name{grid-area:name;font-weight:800;}',
-      '.md-meta{grid-area:meta;color:#5c6e84;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+      '.md-meta{grid-area:meta;min-width:0;color:#5c6e84;font-size:.82rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;}',
       '.md-detail{min-width:0;}',
       '.detail-card{background:#fff;border:1px solid #e1e8f0;border-radius:16px;padding:22px;box-shadow:0 8px 24px rgba(16,42,76,.04);}',
       '.detail-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;}',
@@ -563,7 +565,7 @@
       '.date-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #d5e0ec;border-radius:10px;padding:6px 10px;color:#3d5168;font-size:.85rem;white-space:nowrap;}',
       '.date-chip svg{width:16px;height:16px;}',
       '.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;}',
-      '.pill-row .pill,.md-row>.pill{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;font-size:.78rem;font-weight:700;background:#eef3f8;color:#1a6fd4;border:none;min-height:0;}',
+      '.pill-row .pill,.md-row>.pill{display:inline-flex;align-items:center;align-self:center;height:26px;padding:0 10px;border-radius:999px;font-size:.78rem;font-weight:700;background:#eef3f8;color:#1a6fd4;border:none;min-height:0;}',
       '.pill-due{background:#e7f1fb;color:#1a6fd4;}',
       '.pill-over{background:#fdecec;color:#9b2c2c;}',
       '.pill-new{background:#eef2f6;color:#3d5168;}',
@@ -575,9 +577,9 @@
       '.lc-note{margin:0 0 14px;color:#12243c;}',
       '.lc-note.muted{color:#7b8da3;}',
       '.detail-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}',
-      '#recruiterRoot .mailto{background:#1a6fd4;border-color:#1a6fd4;color:#fff;font-weight:700;width:auto;height:42px;min-height:42px;}',
-      '#recruiterRoot .mailto svg{width:16px;height:16px;}',
-      '#recruiterRoot .contact,#recruiterRoot .more summary{background:#fff;color:#24384f;border:1.5px solid #d5e0ec;height:42px;min-height:42px;border-radius:999px;padding:0 14px;display:inline-flex;align-items:center;}',
+      '#recruiterRoot a.mailto,#recruiterRoot a.mailto:link,#recruiterRoot a.mailto:visited,#recruiterRoot a.mailto:hover,#recruiterRoot a.mailto:active{background:#1a6fd4;border:1.5px solid #1a6fd4;color:#fff;font-weight:700;width:auto;height:42px;min-height:42px;padding:0 18px;gap:8px;white-space:nowrap;text-decoration:none;-webkit-text-decoration:none;}',
+      '#recruiterRoot .mailto svg{width:20px;height:20px;flex-shrink:0;}',
+      '#recruiterRoot .contact,#recruiterRoot .more summary{background:#fff;color:#24384f;border:1.5px solid #d5e0ec;height:42px;min-height:42px;border-radius:999px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;text-decoration:none;}',
       '#recruiterRoot .contact.on{background:#e7f1fb;border-color:#1a6fd4;color:#1a6fd4;}',
       '.more{position:relative;}',
       '.more summary{list-style:none;cursor:pointer;}',
@@ -634,7 +636,7 @@
       '.slide-head h2{margin:0;font-size:1.25rem;}',
       '#recruiterRoot .icon-x{width:36px;height:36px;min-height:36px;border:none;border-radius:10px;background:transparent;color:#12243c;font-size:1.4rem;}',
       '#recruiterRoot .wide{width:100%;margin-top:10px;}',
-      '.table-wrap{overflow:auto;background:#fff;border:1px solid #e1e8f0;border-radius:14px;}',
+      '.table-wrap{overflow:auto;max-width:100%;background:#fff;border:1px solid #e1e8f0;border-radius:14px;}',
       'table{width:100%;border-collapse:collapse;}',
       'th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #e6edf5;}',
       '.results-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}',
@@ -655,8 +657,8 @@
       '#recruiterRoot #signInBtn{width:100%;margin-top:14px;font-size:16px;font-weight:600;}',
       '#recruiterRoot #backToKiosk{display:flex;width:100%;margin-top:8px;background:#fff;color:#12315c;border:1.5px solid #d5e0ec;height:46px;border-radius:12px;text-decoration:none;align-items:center;justify-content:center;font-weight:700;}',
       'button:disabled{opacity:.45;}',
-      '@media (max-width:800px){.md{grid-template-columns:1fr;}.md-detail{display:none;}.md.is-detail .md-list{display:none;}.md.is-detail .md-detail{display:block;}.md-back{display:inline-flex;}#eventSetup .split{grid-template-columns:1fr;}.page-head{flex-wrap:wrap;align-items:center;}.page-head h2{flex:1 1 100%;font-size:1.45rem;}.count-pill{white-space:nowrap;}.shell.panel-open .rd{margin-right:0;}}',
-      '@media (max-width:599px){.topbar{min-height:64px;padding:8px 12px;align-items:center;}.top-logo{width:36px;height:36px;}.top-title-long{display:none;}.top-title-short{display:block;white-space:nowrap;font-size:.95rem;line-height:1.15;}.top-sub{display:none;}.top-actions{gap:6px;flex-shrink:0;}#recruiterRoot .top-pill{min-height:34px;height:34px;padding:0 10px;font-size:.8rem;}.tool-row{position:relative;overflow:hidden;margin-bottom:10px;}.tool-row::after{content:"";position:absolute;top:0;right:0;bottom:0;width:36px;background:linear-gradient(90deg,rgba(238,243,249,0),#eef3f9 88%);pointer-events:none;}.rd-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:100%;padding-right:28px;}.rd-tabs::-webkit-scrollbar{display:none;}.job-row{grid-template-columns:42px minmax(0,1fr) auto;}.open-posting{grid-column:2;}.info-grid{grid-template-columns:1fr;}}'
+      '@media (max-width:800px),(max-device-width:500px){.md{grid-template-columns:1fr;}.md-detail{display:none;}.md.is-detail .md-list{display:none;}.md.is-detail .md-detail{display:block;}.md-back{display:inline-flex;}#eventSetup .split{grid-template-columns:1fr;}.page-head{flex-wrap:wrap;align-items:center;}.page-head h2{flex:1 1 100%;font-size:1.45rem;}.count-pill{white-space:nowrap;}.shell.panel-open .rd{margin-right:0;}.detail-actions{display:grid;grid-template-columns:1fr 1fr;width:100%;}#recruiterRoot .mailto{grid-column:1 / -1;width:100%;justify-content:center;}#recruiterRoot .contact,#recruiterRoot .more,#recruiterRoot .more summary{width:100%;}}',
+      '@media (max-width:599px),(max-device-width:500px){.topbar{min-height:64px;padding:8px 12px;align-items:center;}.top-logo{width:36px;height:36px;}.top-title-long{display:none;}.top-title-short{display:block;white-space:nowrap;font-size:.95rem;line-height:1.15;}.top-sub{display:none;}.top-actions{gap:6px;flex-shrink:0;}#recruiterRoot .top-pill{min-height:34px;height:34px;padding:0 10px;font-size:.8rem;}.tool-row{position:relative;overflow:hidden;margin-bottom:10px;}.tool-row::after{content:"";position:absolute;top:0;right:0;bottom:0;width:36px;background:linear-gradient(90deg,rgba(238,243,249,0),#eef3f9 88%);pointer-events:none;}.rd-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:100%;padding-right:28px;}.rd-tabs::-webkit-scrollbar{display:none;}.job-row{grid-template-columns:42px minmax(0,1fr) auto;}.open-posting{grid-column:2;}.info-grid{grid-template-columns:1fr;}}'
     ].join('');
     document.head.appendChild(style);
   }
