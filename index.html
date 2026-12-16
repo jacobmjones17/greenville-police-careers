@@ -184,7 +184,6 @@
       text-decoration: underline;
       text-underline-offset: 2px;
     }
-    .recruiter-link { opacity: 0.85; }
     body:not([data-screen="landing"]) .site-footer { display: none; }
 
     .demo-badge {
@@ -269,6 +268,61 @@
       width: calc(50% - 8px);
       justify-self: center;
     }
+    .job-grid.cards-5,
+    .job-grid.cards-6 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: auto;
+      align-content: center;
+    }
+    .job-grid.cards-5 {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .job-grid.cards-5 .job-card { grid-column: span 2; }
+    .job-grid.cards-5 .job-card:nth-child(4) { grid-column: 2 / span 2; }
+    .job-grid.cards-5 .job-card:nth-child(5) { grid-column: 4 / span 2; }
+    .job-grid.cards-7,
+    .job-grid.cards-8 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: auto;
+      align-content: start;
+    }
+    .job-grid.cards-5 .job-card,
+    .job-grid.cards-6 .job-card,
+    .job-grid.cards-7 .job-card,
+    .job-grid.cards-8 .job-card {
+      padding: 14px 12px 12px;
+      min-height: min-content;
+    }
+    .job-grid.cards-5 .icon-tile,
+    .job-grid.cards-6 .icon-tile,
+    .job-grid.cards-7 .icon-tile,
+    .job-grid.cards-8 .icon-tile {
+      width: 44px;
+      height: 44px;
+      margin-bottom: 8px;
+    }
+    body[data-screen="landing"]:has(.job-grid.cards-7) .stage,
+    body[data-screen="landing"]:has(.job-grid.cards-8) .stage {
+      overflow-x: hidden;
+      overflow-y: auto;
+      max-height: none;
+      height: auto;
+    }
+    body[data-screen="landing"]:has(.job-grid.cards-7) .app,
+    body[data-screen="landing"]:has(.job-grid.cards-8) .app {
+      height: auto;
+      min-height: 100dvh;
+    }
+    body[data-screen="landing"]:has(.job-grid.cards-7) main,
+    body[data-screen="landing"]:has(.job-grid.cards-8) main {
+      flex: none;
+      min-height: auto;
+    }
+    body[data-screen="landing"]:has(.job-grid.cards-7) #screen-landing.screen.active,
+    body[data-screen="landing"]:has(.job-grid.cards-8) #screen-landing.screen.active {
+      position: relative;
+      inset: auto;
+    }
 
     .job-card {
       appearance: none;
@@ -323,10 +377,14 @@
 
     .job-title {
       margin: 0 0 6px;
-      font-size: clamp(1.2rem, 2.1vw, 1.5rem);
+      font-size: clamp(1.05rem, 2.1vw, 1.5rem);
       font-weight: 800;
-      padding-right: 3.2rem;
+      padding-right: 2.8rem;
       line-height: 1.15;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
     .job-subtitle {
@@ -334,9 +392,13 @@
       font-size: 0.98rem;
       line-height: 1.35;
       color: var(--muted);
-      max-width: 20rem;
-      padding-right: 3rem;
+      max-width: none;
+      padding-right: 2.8rem;
       font-weight: 400;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
     .card-arrow {
@@ -646,6 +708,29 @@
         align-content: center;
       }
       .job-grid.cards-3 .job-card:last-child { width: 100%; grid-column: auto; }
+      .job-grid.cards-5,
+      .job-grid.cards-6,
+      .job-grid.cards-7,
+      .job-grid.cards-8 {
+        grid-template-columns: 1fr;
+        grid-template-rows: none;
+        align-content: start;
+      }
+      .job-grid.cards-5 .job-card,
+      .job-grid.cards-5 .job-card:nth-child(4),
+      .job-grid.cards-5 .job-card:nth-child(5) {
+        grid-column: auto;
+        width: auto;
+      }
+      body[data-screen="landing"]:has(.job-grid.cards-5) .stage,
+      body[data-screen="landing"]:has(.job-grid.cards-6) .stage,
+      body[data-screen="landing"]:has(.job-grid.cards-7) .stage,
+      body[data-screen="landing"]:has(.job-grid.cards-8) .stage {
+        overflow-x: hidden;
+        overflow-y: auto;
+        max-height: none;
+        height: auto;
+      }
 
       .job-card {
         display: grid;
@@ -831,13 +916,24 @@
         inset: auto;
       }
 
-      .job-grid {
+      .job-grid,
+      .job-grid.cards-5,
+      .job-grid.cards-6,
+      .job-grid.cards-7,
+      .job-grid.cards-8 {
         flex: none;
         min-height: 0;
         grid-template-columns: 1fr 1fr;
         grid-template-rows: auto auto;
         grid-auto-rows: auto;
         gap: 10px;
+      }
+      .job-grid.cards-5 .job-card,
+      .job-grid.cards-5 .job-card:nth-child(4),
+      .job-grid.cards-5 .job-card:nth-child(5),
+      .job-grid.cards-3 .job-card:last-child {
+        grid-column: auto;
+        width: auto;
       }
 
       .job-card {
@@ -1081,7 +1177,40 @@
         gap: 13px;
         padding: 0;
       }
-      .job-grid.cards-3 .job-card:last-child { width: 100%; grid-column: auto; }
+      .job-grid.cards-5,
+      .job-grid.cards-6,
+      .job-grid.cards-7,
+      .job-grid.cards-8 {
+        grid-template-columns: 1fr;
+        grid-template-rows: none;
+      }
+      .job-grid.cards-3 .job-card:last-child,
+      .job-grid.cards-5 .job-card,
+      .job-grid.cards-5 .job-card:nth-child(4),
+      .job-grid.cards-5 .job-card:nth-child(5) { width: 100%; grid-column: auto; }
+      body[data-screen="landing"]:has(.job-grid.cards-5) .stage,
+      body[data-screen="landing"]:has(.job-grid.cards-6) .stage,
+      body[data-screen="landing"]:has(.job-grid.cards-7) .stage,
+      body[data-screen="landing"]:has(.job-grid.cards-8) .stage {
+        overflow-x: hidden;
+        overflow-y: auto;
+        max-height: none;
+        height: auto;
+      }
+      body[data-screen="landing"]:has(.job-grid.cards-5) .app,
+      body[data-screen="landing"]:has(.job-grid.cards-6) .app,
+      body[data-screen="landing"]:has(.job-grid.cards-7) .app,
+      body[data-screen="landing"]:has(.job-grid.cards-8) .app {
+        height: auto;
+        min-height: 100dvh;
+      }
+      body[data-screen="landing"]:has(.job-grid.cards-5) main,
+      body[data-screen="landing"]:has(.job-grid.cards-6) main,
+      body[data-screen="landing"]:has(.job-grid.cards-7) main,
+      body[data-screen="landing"]:has(.job-grid.cards-8) main {
+        flex: none;
+        justify-content: flex-start;
+      }
 
       .job-card {
         display: grid;
@@ -1121,9 +1250,11 @@
         font-size: 0.93rem;
         font-weight: 800;
         line-height: 1.15;
-        white-space: nowrap;
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
         overflow: hidden;
-        text-overflow: ellipsis;
       }
       .job-card .job-subtitle {
         margin: 0;
@@ -1368,7 +1499,7 @@
       </main>
 
       <footer class="site-footer" aria-label="Image attribution">
-        <p class="image-credit">Badge image © William James Hadden, <a href="https://commons.wikimedia.org/wiki/File:Greenville,_North_Carolina_Police_Badge.jpg" rel="noopener noreferrer">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener noreferrer">CC BY-SA 4.0</a> · <a class="recruiter-link" href="?view=recruiter">Recruiter</a></p>
+        <p class="image-credit">Badge image © William James Hadden, <a href="https://commons.wikimedia.org/wiki/File:Greenville,_North_Carolina_Police_Badge.jpg" rel="noopener noreferrer">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>
       </footer>
     </div>
   </div>
@@ -1386,23 +1517,33 @@
       thankYouResetSeconds: 8,
       demoMode: true,
       jobs: [
-        { id: 'police_officer', cardTitle: 'Police Officer', cardSubtitle: 'Protect and serve the Greenville community.', postingUrl: 'https://www.governmentjobs.com/careers/greenvillenc/jobs/4427925/police-officer-certified' },
-        { id: 'dispatch', cardTitle: 'Dispatch', cardSubtitle: 'Answer 911 calls and coordinate emergency response.', postingUrl: 'https://www.governmentjobs.com/careers/greenvillenc/jobs/5482581/telecommunicator' },
-        { id: 'animal_control', cardTitle: 'Animal Control Services', cardSubtitle: 'Protect animals and promote public safety.', postingUrl: 'https://www.governmentjobs.com/careers/greenvillenc/jobs/5547924/animal-protective-services-officer' },
-        { id: 'administration', cardTitle: 'Administration', cardSubtitle: "Support the department’s day-to-day operations.", postingUrl: 'https://www.governmentjobs.com/careers/greenvillenc' }
+        { id: 'police_officer', cardTitle: 'Police Officer', cardSubtitle: 'Protect and serve the Greenville community.', icon: 'police', postingUrl: 'https://www.governmentjobs.com/careers/greenvillenc/jobs/4427925/police-officer-certified' },
+        { id: 'dispatch', cardTitle: 'Dispatch', cardSubtitle: 'Answer 911 calls and coordinate emergency response.', icon: 'headset', postingUrl: 'https://www.governmentjobs.com/careers/greenvillenc/jobs/5482581/telecommunicator' },
+        { id: 'animal_control', cardTitle: 'Animal Control Services', cardSubtitle: 'Protect animals and promote public safety.', icon: 'paw', postingUrl: 'https://www.governmentjobs.com/careers/greenvillenc/jobs/5547924/animal-protective-services-officer' },
+        { id: 'administration', cardTitle: 'Administration', cardSubtitle: "Support the department’s day-to-day operations.", icon: 'briefcase', postingUrl: 'https://www.governmentjobs.com/careers/greenvillenc' }
       ]
     };
 
     const ARROW_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
     const JOB_ICONS = {
-      police_officer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6.2v5.1C5 15.8 8 19.7 12 21c4-1.3 7-5.2 7-9.7V6.2L12 3Z"/><path d="m12 9.2-.9 1.8h-2l1.6 1.2-.6 1.9L12 13l1.9 1.1-.6-1.9 1.6-1.2h-2L12 9.2Z"/></svg>',
-      dispatch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15a7 7 0 0 1 14 0"/><path d="M8 15a4 4 0 0 1 8 0"/><rect x="4" y="15" width="4.2" height="5.2" rx="2"/><rect x="15.8" y="15" width="4.2" height="5.2" rx="2"/><path d="M12 11v2"/></svg>',
-      animal_control: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="7.5" r="1.7"/><circle cx="16" cy="7.5" r="1.7"/><circle cx="5.8" cy="12" r="1.6"/><circle cx="18.2" cy="12" r="1.6"/><path d="M8.4 16.6c.8-2.1 6.4-2.1 7.2 0 .3.9-1.1 2.5-3.6 2.5s-3.9-1.6-3.6-2.5Z"/></svg>',
-      administration: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h8v16H8z"/><path d="M10 5V3.8A1.8 1.8 0 0 1 11.8 2h.4A1.8 1.8 0 0 1 14 3.8V5"/><path d="M10 10h4M10 14h4"/></svg>'
+      police: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6.2v5.1C5 15.8 8 19.7 12 21c4-1.3 7-5.2 7-9.7V6.2L12 3Z"/><path d="m12 9.2-.9 1.8h-2l1.6 1.2-.6 1.9L12 13l1.9 1.1-.6-1.9 1.6-1.2h-2L12 9.2Z"/></svg>',
+      headset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15a7 7 0 0 1 14 0"/><path d="M8 15a4 4 0 0 1 8 0"/><rect x="4" y="15" width="4.2" height="5.2" rx="2"/><rect x="15.8" y="15" width="4.2" height="5.2" rx="2"/><path d="M12 11v2"/></svg>',
+      paw: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="7.5" r="1.7"/><circle cx="16" cy="7.5" r="1.7"/><circle cx="5.8" cy="12" r="1.6"/><circle cx="18.2" cy="12" r="1.6"/><path d="M8.4 16.6c.8-2.1 6.4-2.1 7.2 0 .3.9-1.1 2.5-3.6 2.5s-3.9-1.6-3.6-2.5Z"/></svg>',
+      briefcase: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h8v16H8z"/><path d="M10 5V3.8A1.8 1.8 0 0 1 11.8 2h.4A1.8 1.8 0 0 1 14 3.8V5"/><path d="M10 10h4M10 14h4"/></svg>',
+      shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.2 2.8 7.2 7 8.8 4.2-1.6 7-4.6 7-8.8V6l-7-3Z"/></svg>',
+      star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.4 5.2L20 9.2l-4 3.9.9 5.7L12 16.2 7.1 18.8 8 13.1 4 9.2l5.6-1L12 3Z"/></svg>',
+      people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="2.4"/><circle cx="16" cy="9" r="2"/><path d="M4.5 18c.6-2.4 2.4-3.6 4.5-3.6s3.9 1.2 4.5 3.6"/><path d="M14 14.6c1.4-.4 2.6-.2 3.6.6 1 .8 1.4 1.8 1.6 2.8"/></svg>',
+      car: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h16l-1.2-4.2a2 2 0 0 0-1.9-1.4H7.1a2 2 0 0 0-1.9 1.4L4 14Z"/><path d="M6 14v2.5M18 14v2.5"/><circle cx="7.5" cy="16.5" r="1.2"/><circle cx="16.5" cy="16.5" r="1.2"/></svg>',
+      police_officer: '',
+      dispatch: '',
+      animal_control: '',
+      administration: ''
     };
-
-    const JOB_ORDER = ['police_officer', 'dispatch', 'animal_control', 'administration'];
+    JOB_ICONS.police_officer = JOB_ICONS.police;
+    JOB_ICONS.dispatch = JOB_ICONS.headset;
+    JOB_ICONS.animal_control = JOB_ICONS.paw;
+    JOB_ICONS.administration = JOB_ICONS.briefcase;
 
     let selectedJobId = null;
     let resetTimer = null;
@@ -1414,9 +1555,10 @@
     }
 
     function init() {
-      if (window.GpdDemo) {
-        const enabled = window.GpdDemo.enabledIds();
-        CONFIG.jobs = CONFIG.jobs.filter(function (j) { return enabled.indexOf(j.id) !== -1; });
+      var recruiter = window.GpdDemo && GpdDemo.isRecruiterView && GpdDemo.isRecruiterView();
+      if (!recruiter && window.GpdDemo && GpdDemo.jobsForKiosk) {
+        const custom = GpdDemo.jobsForKiosk();
+        if (custom) CONFIG.jobs = custom;
       }
       if (isDemoMode()) document.body.classList.add('demo');
       document.getElementById('deptName').textContent = CONFIG.departmentName || 'Greenville Police Department';
@@ -1427,30 +1569,27 @@
       setupWatermark(CONFIG.badgeWatermarkUrl);
 
       const grid = document.getElementById('jobGrid');
-      const jobsById = {};
-      CONFIG.jobs.forEach(function (j) { jobsById[j.id] = j; });
 
       var shown = 0;
-      JOB_ORDER.forEach(function (id) {
-        const job = jobsById[id];
-        if (!job) return;
+      CONFIG.jobs.forEach(function (job) {
         shown++;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'job-card';
         btn.setAttribute('data-job-id', job.id);
         btn.setAttribute('aria-label', job.cardTitle);
+        const icon = JOB_ICONS[job.icon] || JOB_ICONS[job.id] || JOB_ICONS.briefcase;
         btn.innerHTML =
-          '<span class="icon-tile" aria-hidden="true">' + (JOB_ICONS[job.id] || '') + '</span>' +
+          '<span class="icon-tile" aria-hidden="true">' + icon + '</span>' +
           '<span class="job-card-copy">' +
           '<span class="job-title">' + escapeHtml(job.cardTitle) + '</span>' +
-          '<span class="job-subtitle">' + escapeHtml(job.cardSubtitle) + '</span>' +
+          '<span class="job-subtitle">' + escapeHtml(job.cardSubtitle || '') + '</span>' +
           '</span>' +
           '<span class="card-arrow" aria-hidden="true">' + ARROW_SVG + '</span>';
         btn.addEventListener('click', function () { openForm(job.id); });
         grid.appendChild(btn);
       });
-      grid.classList.add('cards-' + Math.max(1, Math.min(4, shown)));
+      grid.classList.add('cards-' + Math.max(1, Math.min(8, shown || 1)));
 
       document.getElementById('leadForm').addEventListener('submit', onSubmit);
       document.getElementById('formBack').addEventListener('click', goHome);
@@ -1545,7 +1684,7 @@
       const job = getJob(jobId);
       document.getElementById('formJobTitle').textContent = job ? job.cardTitle : '';
       document.getElementById('formJobHook').textContent = job ? job.cardSubtitle : '';
-      document.getElementById('formJobIcon').innerHTML = JOB_ICONS[jobId] || '';
+      document.getElementById('formJobIcon').innerHTML = (job && (JOB_ICONS[job.icon] || JOB_ICONS[job.id])) || JOB_ICONS.briefcase;
       document.getElementById('formError').classList.remove('visible');
       document.getElementById('formError').textContent = '';
       document.getElementById('leadForm').reset();
@@ -1666,7 +1805,7 @@
       const job = getJob(selectedJobId);
       const chip = document.getElementById('thanksChip');
       chip.innerHTML =
-        '<span class="icon-tile" aria-hidden="true">' + (JOB_ICONS[selectedJobId] || '') + '</span>' +
+        '<span class="icon-tile" aria-hidden="true">' + ((job && (JOB_ICONS[job.icon] || JOB_ICONS[job.id])) || JOB_ICONS.briefcase) + '</span>' +
         escapeHtml(job ? job.cardTitle : '');
       const demo = isDemoMode();
       document.getElementById('thanksTitle').textContent = demo
@@ -1720,6 +1859,23 @@
     }
 
     init();
+    (function () {
+      var taps = 0;
+      var timer = null;
+      var logo = document.getElementById('logoWrap');
+      if (!logo) return;
+      logo.addEventListener('click', function () {
+        taps += 1;
+        window.clearTimeout(timer);
+        timer = window.setTimeout(function () { taps = 0; }, 2500);
+        if (taps < 5) return;
+        taps = 0;
+        var next = new URL(window.location.href);
+        next.searchParams.set('view', 'recruiter');
+        next.hash = '';
+        window.location.href = next.toString();
+      });
+    })();
     if (window.GpdDemo && GpdDemo.isRecruiterView()) GpdDemo.boot(CONFIG);
   </script>
 </body>
