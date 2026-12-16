@@ -184,6 +184,7 @@
       text-decoration: underline;
       text-underline-offset: 2px;
     }
+    .recruiter-link { opacity: 0.85; }
     body:not([data-screen="landing"]) .site-footer { display: none; }
 
     .demo-badge {
@@ -248,6 +249,25 @@
       gap: 16px;
       flex: 1;
       min-height: 0;
+    }
+    .job-grid.cards-1 {
+      grid-template-columns: minmax(260px, 560px);
+      grid-template-rows: auto;
+      justify-content: center;
+      align-content: center;
+    }
+    .job-grid.cards-2 {
+      grid-template-rows: auto;
+      align-content: center;
+    }
+    .job-grid.cards-3 {
+      grid-template-rows: auto auto;
+      align-content: center;
+    }
+    .job-grid.cards-3 .job-card:last-child {
+      grid-column: 1 / -1;
+      width: calc(50% - 8px);
+      justify-self: center;
     }
 
     .job-card {
@@ -618,6 +638,14 @@
         flex: 1;
         min-height: 0;
       }
+      .job-grid.cards-1,
+      .job-grid.cards-2,
+      .job-grid.cards-3 {
+        grid-template-columns: 1fr;
+        grid-template-rows: none;
+        align-content: center;
+      }
+      .job-grid.cards-3 .job-card:last-child { width: 100%; grid-column: auto; }
 
       .job-card {
         display: grid;
@@ -1053,6 +1081,7 @@
         gap: 13px;
         padding: 0;
       }
+      .job-grid.cards-3 .job-card:last-child { width: 100%; grid-column: auto; }
 
       .job-card {
         display: grid;
@@ -1339,11 +1368,13 @@
       </main>
 
       <footer class="site-footer" aria-label="Image attribution">
-        <p class="image-credit">Badge image © William James Hadden, <a href="https://commons.wikimedia.org/wiki/File:Greenville,_North_Carolina_Police_Badge.jpg" rel="noopener noreferrer">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>
+        <p class="image-credit">Badge image © William James Hadden, <a href="https://commons.wikimedia.org/wiki/File:Greenville,_North_Carolina_Police_Badge.jpg" rel="noopener noreferrer">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener noreferrer">CC BY-SA 4.0</a> · <a class="recruiter-link" href="?view=recruiter">Recruiter</a></p>
       </footer>
     </div>
   </div>
 
+  <div id="recruiterRoot" hidden></div>
+  <script src="recruiter-demo.js"></script>
   <script>
     const CONFIG = {
       departmentName: 'Greenville Police Department',
@@ -1355,10 +1386,10 @@
       thankYouResetSeconds: 8,
       demoMode: true,
       jobs: [
-        { id: 'police_officer', cardTitle: 'Police Officer', cardSubtitle: 'Protect and serve the Greenville community.' },
-        { id: 'dispatch', cardTitle: 'Dispatch', cardSubtitle: 'Answer 911 calls and coordinate emergency response.' },
-        { id: 'animal_control', cardTitle: 'Animal Control Services', cardSubtitle: 'Protect animals and promote public safety.' },
-        { id: 'administration', cardTitle: 'Administration', cardSubtitle: "Support the department’s day-to-day operations." }
+        { id: 'police_officer', cardTitle: 'Police Officer', cardSubtitle: 'Protect and serve the Greenville community.', postingUrl: 'https://www.governmentjobs.com/careers/greenvillenc/jobs/4427925/police-officer-certified' },
+        { id: 'dispatch', cardTitle: 'Dispatch', cardSubtitle: 'Answer 911 calls and coordinate emergency response.', postingUrl: 'https://www.governmentjobs.com/careers/greenvillenc/jobs/5482581/telecommunicator' },
+        { id: 'animal_control', cardTitle: 'Animal Control Services', cardSubtitle: 'Protect animals and promote public safety.', postingUrl: 'https://www.governmentjobs.com/careers/greenvillenc/jobs/5547924/animal-protective-services-officer' },
+        { id: 'administration', cardTitle: 'Administration', cardSubtitle: "Support the department’s day-to-day operations.", postingUrl: 'https://www.governmentjobs.com/careers/greenvillenc' }
       ]
     };
 
@@ -1383,6 +1414,10 @@
     }
 
     function init() {
+      if (window.GpdDemo) {
+        const enabled = window.GpdDemo.enabledIds();
+        CONFIG.jobs = CONFIG.jobs.filter(function (j) { return enabled.indexOf(j.id) !== -1; });
+      }
       if (isDemoMode()) document.body.classList.add('demo');
       document.getElementById('deptName').textContent = CONFIG.departmentName || 'Greenville Police Department';
       document.getElementById('deptLine').textContent = CONFIG.departmentLine || 'City of Greenville, North Carolina';
@@ -1395,9 +1430,11 @@
       const jobsById = {};
       CONFIG.jobs.forEach(function (j) { jobsById[j.id] = j; });
 
+      var shown = 0;
       JOB_ORDER.forEach(function (id) {
         const job = jobsById[id];
         if (!job) return;
+        shown++;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'job-card';
@@ -1413,6 +1450,7 @@
         btn.addEventListener('click', function () { openForm(job.id); });
         grid.appendChild(btn);
       });
+      grid.classList.add('cards-' + Math.max(1, Math.min(4, shown)));
 
       document.getElementById('leadForm').addEventListener('submit', onSubmit);
       document.getElementById('formBack').addEventListener('click', goHome);
@@ -1600,6 +1638,7 @@
     function sendLead(payload, onSuccess, onError) {
       if (isDemoMode()) {
         setTimeout(function () {
+          if (window.GpdDemo) window.GpdDemo.recordSignup(payload, String(payload.email).toLowerCase() === 'fail@example.com' ? 'Failed' : 'Demo');
           if (String(payload.email).toLowerCase() === 'fail@example.com') {
             onError('Demo error: we could not send. Check the address and try again.');
             return;
@@ -1681,6 +1720,7 @@
     }
 
     init();
+    if (window.GpdDemo && GpdDemo.isRecruiterView()) GpdDemo.boot(CONFIG);
   </script>
 </body>
 </html>
