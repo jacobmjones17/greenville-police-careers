@@ -12,6 +12,7 @@ Static demo kiosk for sharing at `https://<user>.github.io/greenville-police-car
 
 - `index.html` — demo UI (`demoMode: true`, no real email sent)
 - `gpd-logo.png` — department logo (bundled)
+- `gpd-badge-email.png` — email header badge (navy background; photo © William James Hadden, CC BY-SA 4.0)
 - `gpd-badge-watermark.png` — watermark cut-out (bundled)
 - `favicon.svg` — favicon
 
