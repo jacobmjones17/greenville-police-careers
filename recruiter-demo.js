@@ -17,13 +17,36 @@
   }
   function save(state) { localStorage.setItem(KEY, JSON.stringify(state)); }
   function ensure() {
-    return load() || { seeded: false, settings: { eventName: 'ECU Spring Career Fair', enabled: DEFAULT_JOBS.map(function (j) { return j.id; }) }, jobs: [], leads: [] };
+    return load() || { seeded: false, settings: { eventName: 'ECU Spring Career Fair', activeEventId: 'evt-ecu', events: [{ id: 'evt-ecu', name: 'ECU Spring Career Fair', type: 'Career fair', date: '', location: 'East Carolina University' }], enabled: DEFAULT_JOBS.map(function (j) { return j.id; }) }, jobs: [], leads: [] };
   }
   function iso(days) {
     var d = new Date();
     d.setHours(12, 0, 0, 0);
     d.setDate(d.getDate() + days);
     return d.toISOString().slice(0, 10);
+  }
+  function nextBusinessDayFrom(ymd) {
+    var p = String(ymd || '').split('-');
+    if (p.length !== 3) return '';
+    var cursor = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])));
+    if (isNaN(cursor.getTime())) return '';
+    for (var n = 0; n < 7; n++) {
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+      var wd = cursor.getUTCDay();
+      if (wd !== 0 && wd !== 6) return cursor.toISOString().slice(0, 10);
+    }
+    return '';
+  }
+  var EVENT_TYPES = ['College', 'High school', 'Career fair', 'Community', 'Other'];
+  function activeEvent(state) {
+    var events = (state && state.settings && state.settings.events) || [];
+    var id = state && state.settings && state.settings.activeEventId;
+    for (var i = 0; i < events.length; i++) if (events[i].id === id) return events[i];
+    return null;
+  }
+  function syncActiveName(state) {
+    var ev = activeEvent(state);
+    state.settings.eventName = ev ? ev.name : '';
   }
   function copyJob(j) {
     return { id: j.id, title: j.title, description: j.description || '', icon: j.icon || 'briefcase', postingUrl: j.postingUrl };
@@ -57,6 +80,17 @@
     var fresh = !state.seeded;
     state.seeded = true;
     state.settings = state.settings || { eventName: 'ECU Spring Career Fair', enabled: DEFAULT_JOBS.map(function (j) { return j.id; }) };
+    if (!state.settings.events || !state.settings.events.length || (fresh && state.settings.events.length < 2 && state.settings.events[0] && state.settings.events[0].id === 'evt-ecu')) {
+      var migrated = String((state.settings.events && state.settings.events[0] && state.settings.events[0].name) || state.settings.eventName || 'ECU Spring Career Fair').trim() || 'ECU Spring Career Fair';
+      state.settings.events = [
+        { id: 'evt-ecu', name: migrated, type: 'Career fair', date: '', location: 'East Carolina University' },
+        { id: 'evt-pcc', name: 'Pitt Community College', type: 'College', date: '', location: 'Winterville' },
+        { id: 'evt-downtown', name: 'Downtown Open House', type: 'Community', date: '', location: 'Greenville' }
+      ];
+      state.settings.activeEventId = 'evt-ecu';
+    }
+    if (!state.settings.activeEventId) state.settings.activeEventId = state.settings.events[0] ? state.settings.events[0].id : '';
+    syncActiveName(state);
     if (!state.jobs || !state.jobs.length) state.jobs = DEFAULT_JOBS.map(copyJob);
     if (!state.settings.enabled || !state.settings.enabled.length) {
       state.settings.enabled = state.jobs.map(function (j) { return j.id; });
@@ -64,10 +98,11 @@
     if (fresh) {
       var existing = state.leads || [];
       state.leads = [
-        { id: 'sample-due', sample: true, name: 'Jordan Lee', email: 'jordan.lee@example.com', phone: '2525550101', jobId: 'police_officer', jobTitle: 'Police Officer', postingUrl: DEFAULT_JOBS[0].postingUrl, event: 'ECU Spring Career Fair', notes: 'Asked about dispatch shifts', followUpDate: iso(0), followUpStatus: 'pending', contacted: false, contactedDate: '', applied: false, deliveryStatus: 'Demo', deliveryDetail: 'Sample — no email sent' },
-        { id: 'sample-overdue', sample: true, name: 'Sam Ortiz', email: 'sam.ortiz@example.com', phone: '2525550102', jobId: 'dispatch', jobTitle: 'Dispatch', postingUrl: DEFAULT_JOBS[1].postingUrl, event: 'ECU Spring Career Fair', notes: 'Call after graduation', followUpDate: iso(-2), followUpStatus: 'pending', contacted: false, contactedDate: '', applied: false, deliveryStatus: 'Sent', deliveryDetail: 'Sample simulated status' },
-        { id: 'sample-upcoming', sample: true, name: 'Riley Chen', email: 'riley.chen@example.com', phone: '2525550103', jobId: 'animal_control', jobTitle: 'Animal Control Services', postingUrl: DEFAULT_JOBS[2].postingUrl, event: 'Pitt Community College', notes: '', followUpDate: iso(12), followUpStatus: 'pending', contacted: true, contactedDate: iso(-1), applied: false, deliveryStatus: 'Failed', deliveryDetail: 'Sample simulated failure' },
-        { id: 'sample-bounce', sample: true, name: 'Morgan Blake', email: 'morgan.blake@example.com', phone: '2525550104', jobId: 'administration', jobTitle: 'Administration', postingUrl: DEFAULT_JOBS[3].postingUrl, event: 'Downtown Open House', notes: 'Wants civilian records work', followUpDate: iso(0), followUpStatus: 'pending', contacted: false, contactedDate: '', applied: true, deliveryStatus: 'Bounced', deliveryDetail: 'Sample simulated bounce' }
+        { id: 'sample-due', sample: true, name: 'Jordan Lee', email: 'jordan.lee@example.com', phone: '2525550101', jobId: 'police_officer', jobTitle: 'Police Officer', postingUrl: DEFAULT_JOBS[0].postingUrl, event: 'ECU Spring Career Fair', eventId: 'evt-ecu', eventType: 'Career fair', notes: 'Asked about dispatch shifts', followUpDate: iso(0), followUpStatus: 'pending', contacted: false, contactedDate: '', applied: false, deliveryStatus: 'Demo', deliveryDetail: 'Sample — no email sent' },
+        { id: 'sample-overdue', sample: true, name: 'Sam Ortiz', email: 'sam.ortiz@example.com', phone: '2525550102', jobId: 'dispatch', jobTitle: 'Dispatch', postingUrl: DEFAULT_JOBS[1].postingUrl, event: 'ECU Spring Career Fair', eventId: 'evt-ecu', eventType: 'Career fair', notes: 'Call after graduation', followUpDate: iso(-2), followUpStatus: 'pending', contacted: false, contactedDate: '', applied: false, deliveryStatus: 'Sent', deliveryDetail: 'Sample simulated status' },
+        { id: 'sample-upcoming', sample: true, name: 'Riley Chen', email: 'riley.chen@example.com', phone: '2525550103', jobId: 'animal_control', jobTitle: 'Animal Control Services', postingUrl: DEFAULT_JOBS[2].postingUrl, event: 'Pitt Community College', eventId: 'evt-pcc', eventType: 'College', notes: '', followUpDate: iso(12), followUpStatus: 'pending', contacted: true, contactedDate: iso(-1), applied: false, deliveryStatus: 'Failed', deliveryDetail: 'Sample simulated failure' },
+        { id: 'sample-bounce', sample: true, name: 'Morgan Blake', email: 'morgan.blake@example.com', phone: '2525550104', jobId: 'administration', jobTitle: 'Administration', postingUrl: DEFAULT_JOBS[3].postingUrl, event: 'Downtown Open House', eventId: 'evt-downtown', eventType: 'Community', notes: 'Wants civilian records work', followUpDate: iso(0), followUpStatus: 'pending', contacted: false, contactedDate: '', applied: true, deliveryStatus: 'Bounced', deliveryDetail: 'Sample simulated bounce' },
+        { id: 'sample-blank', sample: true, name: 'Alex Nguyen', email: 'alex.nguyen@example.com', phone: '2525550105', jobId: 'police_officer', jobTitle: 'Police Officer', postingUrl: DEFAULT_JOBS[0].postingUrl, event: 'ECU Spring Career Fair', eventId: 'evt-ecu', eventType: 'Career fair', notes: '', followUpDate: '', followUpStatus: 'new', contacted: false, contactedDate: '', applied: false, deliveryStatus: 'Sent', deliveryDetail: 'Saved before a follow-up date was set' }
       ].concat(existing);
     }
     state.leads.forEach(function (l) {
@@ -91,15 +126,22 @@
   }
 
   function filtered(state) {
+    var rows = state.leads || [];
     var f = state.uiFilter || 'all';
-    if (!f || f === 'all') return state.leads;
-    return state.leads.filter(function (l) { return l.event === f; });
+    if (f && f !== 'all') rows = rows.filter(function (l) { return l.event === f; });
+    if (tab === 'results') {
+      var kind = state.uiTypeFilter || 'all';
+      if (kind && kind !== 'all') rows = rows.filter(function (l) { return (l.eventType || '') === kind; });
+    }
+    return rows;
   }
   function todayStr() { return iso(0); }
   function dueLeads(leads) {
     var t = todayStr();
     return leads.filter(function (l) {
-      return l.followUpDate && l.followUpDate <= t && l.followUpStatus !== 'done';
+      if (l.followUpStatus === 'done') return false;
+      if (!l.followUpDate) return true;
+      return l.followUpDate <= t;
     });
   }
   function upcoming(leads) {
@@ -150,10 +192,18 @@
     }).join('');
     return '<label class="event-field">Event <select id="eventFilter">' + opts + '</select></label>';
   }
-  function topbar() {
+  function typeSelect(state) {
+    var opts = '<option value="all">All types</option>' + EVENT_TYPES.map(function (kind) {
+      return '<option value="' + esc(kind) + '"' + (state.uiTypeFilter === kind ? ' selected' : '') + '>' + esc(kind) + '</option>';
+    }).join('');
+    return '<label class="event-field">Type <select id="typeFilter">' + opts + '</select></label>';
+  }
+  function topbar(state) {
     var logo = configRef && configRef.logoUrl ? esc(configRef.logoUrl) : '';
+    var ev = activeEvent(state);
+    var active = ev ? '<div class="top-active">Active: ' + esc(ev.name) + '</div>' : '<div class="top-active">No active event</div>';
     return '<header class="topbar"><img class="top-logo" id="dashLogo" alt="" src="' + logo + '">' +
-      '<div class="top-copy"><div class="top-title"><span class="top-title-long">Greenville Police | Recruiting</span><span class="top-title-short">GPD Recruiting</span></div><div class="top-sub">City of Greenville, North Carolina</div></div>' +
+      '<div class="top-copy"><div class="top-title"><span class="top-title-long">Greenville Police | Recruiting</span><span class="top-title-short">GPD Recruiting</span></div><div class="top-sub">City of Greenville, North Carolina</div>' + active + '</div>' +
       '<div class="top-actions"><a class="top-pill" href="./">Kiosk</a><button type="button" class="top-pill" id="signOut">Sign out</button></div></header>';
   }
   function banner() {
@@ -164,8 +214,8 @@
     var tools = '<div class="tool-row">' + (tab === 'jobs' ? select : '') +
       '<nav class="rd-tabs" id="tabRow">' +
       tabBtn('due', 'Due today') + tabBtn('leads', 'Leads') + tabBtn('results', 'Results') +
-      tabBtn('event', 'Event setup') + tabBtn('jobs', 'Jobs') + '</nav></div>';
-    return '<div class="shell' + (jobPanel ? ' panel-open' : '') + '">' + topbar() + '<div class="rd">' + tools + banner() + accountBar(state) +
+      tabBtn('event', 'Events') + tabBtn('jobs', 'Jobs') + '</nav></div>';
+    return '<div class="shell' + (jobPanel ? ' panel-open' : '') + '">' + topbar(state) + '<div class="rd">' + tools + banner() + accountBar(state) +
       '<div id="rdPanel">' + panel(state, events, leads, select) + '</div></div>' + slide(state) + '</div>';
   }
   function accountBar(state) {
@@ -187,11 +237,18 @@
     return '<button type="button" class="rd-tab' + (tab === id ? ' on' : '') + '" data-tab="' + id + '">' + label + '</button>';
   }
   function panel(state, events, leads, select) {
-    if (tab === 'results') return resultsHtml(leads, select);
+    if (tab === 'results') return resultsHtml(leads, select + typeSelect(state));
     if (tab === 'event') return eventHtml(state);
     if (tab === 'jobs') return jobsHtml(state);
     var rows = tab === 'leads' ? leads.slice() : dueLeads(leads);
-    return masterDetail(tab === 'leads' ? 'leadList' : 'dueToday', tab === 'leads' ? 'Leads' : 'Due today', rows, select);
+    var hint = '';
+    if (tab !== 'leads') {
+      var ev = activeEvent(state);
+      hint = '<p class="active-hint" id="activeEventLine">' + (ev
+        ? 'New signups are tagged <strong>' + esc(ev.name) + '</strong>.'
+        : 'No active event. New signups are saved without an event name.') + '</p>';
+    }
+    return masterDetail(tab === 'leads' ? 'leadList' : 'dueToday', tab === 'leads' ? 'Leads' : 'Due today', rows, select, hint);
   }
   function prettyDate(isoDate) {
     var p = String(isoDate || '').split('-');
@@ -200,12 +257,12 @@
   }
   function dueLabel(lead) {
     var t = todayStr();
-    if (!lead.followUpDate || lead.followUpStatus === 'done') return '';
+    if (lead.followUpStatus === 'done') return '';
+    if (!lead.followUpDate || lead.followUpDate === t) return 'Due today';
     if (lead.followUpDate < t) return 'Overdue';
-    if (lead.followUpDate === t) return 'Due today';
     return prettyDate(lead.followUpDate);
   }
-  function masterDetail(sectionId, title, rows, select) {
+  function masterDetail(sectionId, title, rows, select, hint) {
     if (!rows.some(function (l) { return l.id === selectedId; })) selectedId = rows[0] ? rows[0].id : '';
     var unit = sectionId === 'leadList' ? 'lead' : 'follow-up';
     var count = rows.length + ' ' + unit + (rows.length === 1 ? '' : 's');
@@ -217,7 +274,7 @@
     }).join('') : '<p class="rd-empty">' + (sectionId === 'leadList' ? 'No leads yet.' : 'Nothing due.') + '</p>';
     var lead = null;
     rows.forEach(function (l) { if (l.id === selectedId) lead = l; });
-    return '<section id="' + sectionId + '"><div class="page-head"><h2>' + title + ' <span class="count-pill">' + count + '</span></h2>' + select + '</div>' +
+    return '<section id="' + sectionId + '"><div class="page-head"><h2>' + title + ' <span class="count-pill">' + count + '</span></h2>' + select + '</div>' + (hint || '') +
       '<div class="md' + (phoneDetail ? ' is-detail' : '') + '"><div class="md-list">' + list + '</div><div class="md-detail">' +
       (lead ? detailHtml(lead) : '<p class="rd-empty">Select a lead.</p>') + '</div></div></section>';
   }
@@ -274,7 +331,7 @@
     var body = rows.map(function (r) {
       return '<tr><td>' + esc(r.event) + '</td><td>' + esc(r.role) + '</td><td>' + r.signups + '</td><td>' + r.contacted + '</td><td>' + r.applied + '</td></tr>';
     }).join('');
-    return '<section id="resultsView"><div class="page-head"><h2>Career fair results</h2>' + select + '</div><div class="table-wrap"><table><thead><tr><th>Event</th><th>Role</th><th>Signups</th><th>Contacted</th><th>Applied</th></tr></thead><tbody>' +
+    return '<section id="resultsView"><div class="page-head"><h2>Results</h2><div class="result-filters">' + select + '</div></div><div class="table-wrap"><table><thead><tr><th>Event</th><th>Role</th><th>Signups</th><th>Contacted</th><th>Applied</th></tr></thead><tbody>' +
       body + '</tbody><tfoot><tr><td colspan="2">Totals</td><td id="totalSignups">' + totals.signups + '</td><td id="totalContacted">' + totals.contacted + '</td><td id="totalApplied">' + totals.applied + '</td></tr></tfoot></table></div>' +
       '<div class="results-actions"><button type="button" id="copySummary">Copy summary</button><button type="button" id="csvExport">Download CSV</button><button type="button" id="resetDemo">Reset demo data</button></div></section>';
   }
@@ -291,7 +348,22 @@
     };
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' + (paths[name] || paths.briefcase) + '</svg>';
   }
+  function eventMeta(ev) {
+    var bits = [ev.type || 'Other'];
+    if (ev.date) bits.push(prettyDate(ev.date));
+    if (ev.location) bits.push(ev.location);
+    return bits.join(' · ');
+  }
   function eventHtml(state) {
+    var events = (state.settings && state.settings.events) || [];
+    var activeId = state.settings.activeEventId || '';
+    var list = events.length ? events.map(function (ev) {
+      var on = ev.id === activeId;
+      return '<article class="event-row" data-id="' + esc(ev.id) + '"><div class="copy"><strong>' + esc(ev.name) + '</strong><p>' + esc(eventMeta(ev)) + '</p></div>' +
+        (on ? '<span class="event-badge">Active</span>' : '<button type="button" class="btn-outline set-active">Set active</button>') +
+        '<button type="button" class="btn-outline event-edit">Edit</button>' +
+        '<button type="button" class="btn-outline event-delete">Delete</button></article>';
+    }).join('') : '<p class="rd-empty">No events yet. Add the next visit.</p>';
     var boxes = state.jobs.map(function (job) {
       var on = state.settings.enabled.indexOf(job.id) !== -1;
       return '<label class="check"><input type="checkbox" class="role" value="' + esc(job.id) + '"' + (on ? ' checked' : '') + '><span>' + esc(job.title) + '</span></label>';
@@ -299,13 +371,13 @@
     var preview = state.jobs.filter(function (job) { return state.settings.enabled.indexOf(job.id) !== -1; }).map(function (job) {
       return '<article class="mini-job"><span class="mini-ico">' + iconSvg(job.icon) + '</span><div><strong>' + esc(job.title) + '</strong><p>' + esc(job.description || '') + '</p></div><span class="mini-arrow" aria-hidden="true">→</span></article>';
     }).join('');
-    return '<section id="eventSetup"><h2 class="page-title">Event setup</h2><div class="split">' +
-      '<div class="white-card event-form"><label class="field-label">Event name <input id="eventName" value="' + esc(state.settings.eventName) + '"></label>' +
-      '<p class="field-label">Roles shown on kiosk</p><div class="role-list">' + boxes + '</div>' +
+    return '<section id="eventSetup"><h2 class="page-title">Events</h2><div class="split">' +
+      '<div class="event-col"><div class="white-card events-card"><div class="page-head"><h2>Your events</h2><button type="button" class="btn-solid" id="addEvent">+ Add event</button></div><div class="event-list" id="eventList">' + list + '</div></div>' +
+      '<div class="white-card event-form"><p class="field-label">Roles shown on kiosk</p><div class="role-list">' + boxes + '</div>' +
       '<button type="button" class="text-link" id="addEventJob"><span class="plus-badge" aria-hidden="true">+</span><span>Add a job for this event</span></button>' +
-      '<button type="button" class="btn-solid wide" id="saveEvent">Save event</button><p id="eventMsg"></p>' +
-      (jobPanel && jobPanel.mode === 'event' ? '' : '<p id="newJobMsg"></p>') + '</div>' +
-      '<aside class="white-card preview"><h3>Kiosk preview</h3><p class="hint">How this event will appear on the kiosk.</p><div id="kioskPreview">' + preview + '</div>' +
+      '<button type="button" class="btn-solid wide" id="saveEvent">Save roles</button><p id="eventMsg"></p>' +
+      (jobPanel && jobPanel.mode === 'event' ? '' : '<p id="newJobMsg"></p>') + '</div></div>' +
+      '<aside class="white-card preview"><h3>Kiosk preview</h3><p class="hint">How the kiosk will look. Visitors do not pick an event.</p><div id="kioskPreview">' + preview + '</div>' +
       '<a class="btn-outline" id="openKiosk" href="./">Open kiosk</a></aside></div>' +
       '<div class="mail-status" id="mailStatus"><p><strong>Email sender:</strong> Demo mode. No email is sent. The live app uses Resend when RESEND_API_KEY is set, otherwise Gmail.</p>' +
       '<div class="mail-actions"><button type="button" class="btn-outline" id="previewEmail">Preview email</button><button type="button" class="btn-outline" id="sendTestEmail">Send test email</button></div><p id="testEmailMsg" hidden></p></div></section>';
@@ -324,8 +396,38 @@
     }).join('');
     return '<section id="jobManager"><div class="page-head"><h2>Jobs</h2><button type="button" class="btn-solid" id="addJob">+ Add job</button></div><div id="jobList">' + rows + '</div></section>';
   }
+  function eventById(id) {
+    var events = (ensure().settings && ensure().settings.events) || [];
+    for (var i = 0; i < events.length; i++) if (events[i].id === id) return events[i];
+    return null;
+  }
+  function normalizeEvent(input, existingId) {
+    var name = String(input.name || '').trim();
+    var type = EVENT_TYPES.indexOf(input.type) === -1 ? 'Other' : input.type;
+    var date = String(input.date || '').trim();
+    var location = String(input.location || '').trim().slice(0, 120);
+    if (name.length < 2 || name.length > 120) return { error: 'Enter an event name (2 to 120 characters).' };
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: 'Use a valid date.' };
+    var id = existingId || ('evt_' + Math.random().toString(36).slice(2, 10));
+    return { event: { id: id, name: name, type: type, date: date, location: location } };
+  }
+  function typeOptions(selected) {
+    return EVENT_TYPES.map(function (kind) {
+      return '<option value="' + esc(kind) + '"' + (kind === selected ? ' selected' : '') + '>' + esc(kind) + '</option>';
+    }).join('');
+  }
   function slide(state) {
     if (!jobPanel) return '';
+    if (jobPanel.mode === 'eventForm' && tab === 'event') {
+      var editing = jobPanel.id ? eventById(jobPanel.id) : null;
+      return '<div class="scrim" data-close="1"></div><aside class="slide" id="eventPanel"><div class="slide-head"><h2>' + (editing ? 'Edit event' : 'Add event') + '</h2><button type="button" class="icon-x" id="cancelJob" aria-label="Close">×</button></div>' +
+        '<form id="eventForm"><input type="hidden" id="eventEditId" value="' + esc(editing ? editing.id : '') + '">' +
+        '<label>Name <input id="eventTitle" required value="' + esc(editing ? editing.name : '') + '"></label>' +
+        '<label>Type <select id="eventType">' + typeOptions(editing ? editing.type : 'College') + '</select></label>' +
+        '<label>Date <input id="eventDate" type="date" value="' + esc(editing && editing.date ? editing.date : '') + '"></label>' +
+        '<label>Location <input id="eventLocation" value="' + esc(editing ? editing.location || '' : '') + '"></label>' +
+        '<p id="eventFormMsg"></p><button type="submit" class="btn-solid wide" id="saveEventForm">Save event</button><button type="button" class="btn-outline wide" id="cancelJob2">Cancel</button></form></aside>';
+    }
     if (jobPanel.mode === 'event' && tab === 'event') {
       return '<div class="scrim" data-close="1"></div><aside class="slide" id="jobPanel"><div class="slide-head"><h2>Add a job</h2><button type="button" class="icon-x" id="cancelJob" aria-label="Close">×</button></div>' +
         '<form id="newJobForm"><label>Title <input id="newJobTitle" required></label><label>Description <textarea id="newJobDesc" maxlength="140" rows="3"></textarea></label>' +
@@ -382,6 +484,8 @@
     });
     var filter = root.querySelector('#eventFilter');
     if (filter) filter.addEventListener('change', function () { state.uiFilter = filter.value; save(state); render(); });
+    var typeFilter = root.querySelector('#typeFilter');
+    if (typeFilter) typeFilter.addEventListener('change', function () { state.uiTypeFilter = typeFilter.value; save(state); render(); });
     var back = root.querySelector('.md-back');
     if (back) back.addEventListener('click', function () { phoneDetail = false; render(); });
     root.querySelectorAll('.md-row').forEach(function (row) {
@@ -479,15 +583,63 @@
     var saveEvent = root.querySelector('#saveEvent');
     if (saveEvent) saveEvent.addEventListener('click', function () {
       var st = ensure();
-      var name = root.querySelector('#eventName').value.trim();
       var enabled = [];
       root.querySelectorAll('.role').forEach(function (box) { if (box.checked) enabled.push(box.value); });
       var msg = root.querySelector('#eventMsg');
-      if (name.length < 2 || !enabled.length) { msg.textContent = 'Enter a name and at least one role.'; return; }
-      st.settings.eventName = name;
+      if (!enabled.length) { msg.textContent = 'Enable at least one role.'; return; }
       st.settings.enabled = enabled;
       save(st);
       msg.textContent = 'Saved. The kiosk will show ' + enabled.length + ' role' + (enabled.length === 1 ? '' : 's') + '.';
+    });
+    var addEvent = root.querySelector('#addEvent');
+    if (addEvent) addEvent.addEventListener('click', function () { jobPanel = { mode: 'eventForm' }; render(); });
+    root.querySelectorAll('.event-row').forEach(function (row) {
+      var id = row.getAttribute('data-id');
+      var setActive = row.querySelector('.set-active');
+      if (setActive) setActive.addEventListener('click', function () {
+        var st = ensure();
+        st.settings.activeEventId = id;
+        syncActiveName(st);
+        save(st);
+        render();
+      });
+      row.querySelector('.event-edit').addEventListener('click', function () { jobPanel = { mode: 'eventForm', id: id }; render(); });
+      row.querySelector('.event-delete').addEventListener('click', function () {
+        var st = ensure();
+        st.settings.events = (st.settings.events || []).filter(function (ev) { return ev.id !== id; });
+        if (st.settings.activeEventId === id) st.settings.activeEventId = st.settings.events[0] ? st.settings.events[0].id : '';
+        syncActiveName(st);
+        save(st);
+        render();
+      });
+    });
+    var eventForm = root.querySelector('#eventForm');
+    if (eventForm) eventForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var st = ensure();
+      var editId = root.querySelector('#eventEditId').value;
+      var norm = normalizeEvent({
+        name: root.querySelector('#eventTitle').value,
+        type: root.querySelector('#eventType').value,
+        date: root.querySelector('#eventDate').value,
+        location: root.querySelector('#eventLocation').value
+      }, editId || '');
+      var msg = root.querySelector('#eventFormMsg');
+      if (norm.error) { msg.textContent = norm.error; return; }
+      st.settings.events = st.settings.events || [];
+      if (editId) {
+        var idx = -1;
+        st.settings.events.forEach(function (item, i) { if (item.id === editId) idx = i; });
+        if (idx >= 0) st.settings.events[idx] = norm.event;
+      } else {
+        st.settings.events.push(norm.event);
+        if (!st.settings.activeEventId) st.settings.activeEventId = norm.event.id;
+      }
+      syncActiveName(st);
+      save(st);
+      jobPanel = null;
+      flash = 'Saved ' + norm.event.name + '.';
+      render();
     });
     var addEventJob = root.querySelector('#addEventJob');
     if (addEventJob) addEventJob.addEventListener('click', function () { jobPanel = { mode: 'event' }; render(); });
@@ -514,9 +666,6 @@
       if (norm.error) { msg.textContent = norm.error; return; }
       st.jobs.push(norm.job);
       if (st.settings.enabled.indexOf(norm.job.id) === -1) st.settings.enabled.push(norm.job.id);
-      var nameEl = root.querySelector('#eventName');
-      var name = nameEl ? nameEl.value.trim() : '';
-      if (name.length >= 2) st.settings.eventName = name;
       save(st);
       jobPanel = null;
       flash = 'Added ' + norm.job.title + ' and turned it on.';
@@ -600,6 +749,18 @@
       '.top-title{font-weight:800;font-size:1.15rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
       '.top-title-short{display:none;}',
       '.top-sub{font-size:.78rem;color:#c5d4e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+      '.top-active{font-size:.72rem;font-weight:650;color:#9bcef9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}',
+      '.active-hint{margin:-4px 0 16px;color:#5c6e84;font-size:.92rem;line-height:1.4;}',
+      '.result-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}',
+      '.event-col{display:grid;gap:16px;min-width:0;}',
+      '.events-card .page-head{margin-bottom:8px;}',
+      '.events-card .page-head h2{font-size:1.15rem;}',
+      '.event-list{display:grid;gap:8px;}',
+      '.event-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff;border:1px solid #e1e8f0;border-radius:14px;padding:12px;min-width:0;}',
+      '.event-row .copy{flex:1 1 160px;min-width:0;}',
+      '.event-row p{margin:2px 0 0;color:#5c6e84;font-size:.82rem;line-height:1.35;overflow-wrap:anywhere;}',
+      '.event-badge{display:inline-flex;align-items:center;height:36px;padding:0 12px;border-radius:999px;background:#e5f6ea;color:#1b7a3a;font-size:.78rem;font-weight:700;}',
+      '#recruiterRoot .event-row .btn-outline{height:36px;min-height:36px;padding:0 12px;}',
       '.top-actions{display:flex;gap:8px;flex-shrink:0;}',
       '.rd-tab,#recruiterRoot .btn-solid,#recruiterRoot .btn-outline,#recruiterRoot .mailto,#recruiterRoot .contact{font:inherit;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;box-sizing:border-box;}',
       '.rd{width:100%;max-width:1100px;min-width:0;margin:0 auto;padding:24px 24px 48px;box-sizing:border-box;}',
@@ -615,6 +776,7 @@
       '.demo-banner svg{width:18px;height:18px;flex-shrink:0;margin-top:1px;color:#1a6fd4;}',
       '.page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 16px;}',
       '.page-head h2,.page-title{margin:0;font-size:1.7rem;letter-spacing:-.02em;line-height:1.15;}',
+      '#eventSetup .events-card .page-head h2{font-size:1.15rem;}',
       '.count-pill{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:#e7eef6;color:#3d5168;font-size:.85rem;font-weight:700;margin-left:8px;vertical-align:middle;}',
       '.md{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start;min-width:0;width:100%;}',
       '.md-list{display:grid;gap:12px;min-width:0;}',
@@ -738,7 +900,7 @@
       '.pw-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;}',
       'button:disabled{opacity:.45;}',
       '@media (max-width:800px),(max-device-width:500px){.md{grid-template-columns:1fr;}.md-detail{display:none;}.md.is-detail .md-list{display:none;}.md.is-detail .md-detail{display:block;}.md-back{display:inline-flex;}#eventSetup .split{grid-template-columns:1fr;}.page-head{flex-wrap:wrap;align-items:center;}.page-head h2{flex:1 1 100%;font-size:1.45rem;}.count-pill{white-space:nowrap;}.shell.panel-open .rd{margin-right:0;}.detail-actions{display:grid;grid-template-columns:1fr 1fr;width:100%;}#recruiterRoot .mailto{grid-column:1 / -1;width:100%;justify-content:center;}#recruiterRoot .contact,#recruiterRoot .more,#recruiterRoot .more summary{width:100%;}}',
-      '@media (max-width:599px),(max-device-width:500px){.topbar{min-height:64px;padding:8px 12px;align-items:center;}.top-logo{width:36px;height:36px;}.top-title-long{display:none;}.top-title-short{display:block;white-space:nowrap;font-size:.95rem;line-height:1.15;}.top-sub{display:none;}.top-actions{gap:6px;flex-shrink:0;}#recruiterRoot .top-pill{min-height:34px;height:34px;padding:0 10px;font-size:.8rem;}.tool-row{position:relative;overflow:hidden;margin-bottom:10px;}.tool-row::after{content:"";position:absolute;top:0;right:0;bottom:0;width:36px;background:linear-gradient(90deg,rgba(238,243,249,0),#eef3f9 88%);pointer-events:none;}.rd-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:100%;padding-right:28px;}.rd-tabs::-webkit-scrollbar{display:none;}.job-row{grid-template-columns:42px minmax(0,1fr) auto;}.open-posting{grid-column:2;}.info-grid{grid-template-columns:1fr;}}'
+      '@media (max-width:599px),(max-device-width:500px){.topbar{min-height:64px;padding:8px 12px;align-items:center;}.top-logo{width:36px;height:36px;}.top-title-long{display:none;}.top-title-short{display:block;white-space:nowrap;font-size:.95rem;line-height:1.15;}.top-sub,.top-active{display:none;}.top-actions{gap:6px;flex-shrink:0;}#recruiterRoot .top-pill{min-height:34px;height:34px;padding:0 10px;font-size:.8rem;}.tool-row{position:relative;overflow:hidden;margin-bottom:10px;}.tool-row::after{content:"";position:absolute;top:0;right:0;bottom:0;width:36px;background:linear-gradient(90deg,rgba(238,243,249,0),#eef3f9 88%);pointer-events:none;}.rd-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:100%;padding-right:28px;}.rd-tabs::-webkit-scrollbar{display:none;}.job-row{grid-template-columns:42px minmax(0,1fr) auto;}.open-posting{grid-column:2;}.info-grid{grid-template-columns:1fr;}}'
     ].join('');
     document.head.appendChild(style);
   }
@@ -822,10 +984,12 @@
         jobId: payload.jobId,
         jobTitle: job ? job.title : payload.jobId,
         postingUrl: job ? job.postingUrl : '',
-        event: (state.settings && state.settings.eventName) || 'Career fair',
+        event: (activeEvent(state) && activeEvent(state).name) || (state.settings && state.settings.eventName) || '',
+        eventId: (activeEvent(state) && activeEvent(state).id) || '',
+        eventType: (activeEvent(state) && activeEvent(state).type) || '',
         notes: '',
-        followUpDate: '',
-        followUpStatus: '',
+        followUpDate: nextBusinessDayFrom(iso(0)),
+        followUpStatus: 'new',
         contacted: false,
         contactedDate: '',
         applied: false,
