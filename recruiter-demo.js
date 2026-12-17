@@ -306,7 +306,9 @@
       '<button type="button" class="btn-solid wide" id="saveEvent">Save event</button><p id="eventMsg"></p>' +
       (jobPanel && jobPanel.mode === 'event' ? '' : '<p id="newJobMsg"></p>') + '</div>' +
       '<aside class="white-card preview"><h3>Kiosk preview</h3><p class="hint">How this event will appear on the kiosk.</p><div id="kioskPreview">' + preview + '</div>' +
-      '<a class="btn-outline" id="openKiosk" href="./">Open kiosk</a></aside></div></section>';
+      '<a class="btn-outline" id="openKiosk" href="./">Open kiosk</a></aside></div>' +
+      '<div class="mail-status" id="mailStatus"><p><strong>Email sender:</strong> Demo mode. No email is sent. The live app uses Resend when RESEND_API_KEY is set, otherwise Gmail.</p>' +
+      '<button type="button" class="btn-outline" id="sendTestEmail">Send test email</button><p id="testEmailMsg" hidden></p></div></section>';
   }
   function jobsHtml(state) {
     var rows = state.jobs.map(function (job, index) {
@@ -464,6 +466,12 @@
     });
     var reset = root.querySelector('#resetDemo');
     if (reset) reset.addEventListener('click', function () { localStorage.removeItem(KEY); selectedId = ''; render(); });
+    var testMail = root.querySelector('#sendTestEmail');
+    if (testMail) testMail.addEventListener('click', function () {
+      var el = root.querySelector('#testEmailMsg');
+      el.hidden = false;
+      el.textContent = 'No email sent in demo mode.';
+    });
     var saveEvent = root.querySelector('#saveEvent');
     if (saveEvent) saveEvent.addEventListener('click', function () {
       var st = ensure();
@@ -708,6 +716,10 @@
       '.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;min-height:40px;padding:0;border:none;border-radius:10px;background:transparent;color:#5c6e84;}',
       '.pw-eye svg{width:22px;height:22px;display:block;margin:0 auto;}',
       '#recruiterRoot #signInBtn{width:100%;margin-top:14px;font-size:16px;font-weight:600;}',
+      '#recruiterRoot #forgotPassword{display:inline-flex;margin-top:12px;background:transparent;border:none;color:#1a6fd4;font:inherit;font-weight:700;cursor:pointer;padding:8px 0;min-height:44px;align-items:center;}',
+      '.forgot-note{margin:8px 0 0;color:#3d5168;line-height:1.5;}',
+      '.mail-status{margin-top:16px;background:#fff;border:1px solid #e1e8f0;border-radius:16px;padding:16px;line-height:1.5;}',
+      '.mail-status p{margin:0 0 12px;}',
       '#recruiterRoot #backToKiosk{display:flex;width:100%;margin-top:8px;background:#fff;color:#12315c;border:1.5px solid #d5e0ec;height:46px;border-radius:12px;text-decoration:none;align-items:center;justify-content:center;font-weight:700;}',
       '.pw-notice{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;background:#fff8e8;border:1px solid #f0d48a;color:#5c4814;border-radius:12px;padding:12px 16px;margin:0 0 16px;line-height:1.5;}',
       '#recruiterRoot .pw-notice button{font:inherit;font-weight:700;background:#fff;color:#5c4814;border:1.5px solid #e2c56a;border-radius:999px;min-height:36px;height:36px;padding:0 12px;flex-shrink:0;}',
@@ -737,6 +749,8 @@
       '<label for="signPass">Password</label><div class="pw-field"><input id="signPass" name="password" type="password" autocomplete="current-password" required>' +
       '<button type="button" id="togglePass" class="pw-eye" aria-label="Show password">' + eyeSvg + '</button></div>' +
       '<button type="submit" id="signInBtn">Sign in</button>' +
+      '<button type="button" id="forgotPassword">Forgot password</button>' +
+      '<p id="forgotNote" class="forgot-note" hidden>Forgot password is disabled in demo mode. No email is sent.</p>' +
       '<a class="rd-btn" id="backToKiosk" href="./">Back to kiosk</a></form></div></div>';
     var logoEl = document.getElementById('signLogo');
     if (logo) logoEl.src = logo;
@@ -747,6 +761,9 @@
       input.type = show ? 'text' : 'password';
       this.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
       this.setAttribute('aria-pressed', show ? 'true' : 'false');
+    });
+    document.getElementById('forgotPassword').addEventListener('click', function () {
+      document.getElementById('forgotNote').hidden = false;
     });
     document.getElementById('signInForm').addEventListener('submit', function (ev) {
       ev.preventDefault();
