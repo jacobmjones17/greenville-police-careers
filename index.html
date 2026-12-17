@@ -237,6 +237,22 @@
     .staff-signin:active { color: #fff; text-decoration: none; }
     body:not([data-screen="landing"]) .staff-signin { display: none !important; }
     .staff-signin svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .staff-avatar {
+      display: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #fff;
+      color: #12315c;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0;
+      line-height: 16px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .staff-signin.is-dashboard > svg { display: none; }
+    .staff-signin.is-dashboard .staff-avatar:not(:empty) { display: inline-block; }
     .staff-signin-label-short { display: none; }
 
     .hero { flex-shrink: 0; margin: 0 0 16px; }
@@ -1022,8 +1038,10 @@
         box-sizing: border-box;
       }
       .staff-signin svg,
-      .staff-signin .staff-signin-label { position: relative; z-index: 1; }
+      .staff-signin .staff-signin-label,
+      .staff-signin .staff-avatar { position: relative; z-index: 1; }
       .staff-signin svg { width: 14px; height: 14px; }
+      .staff-signin.is-dashboard .staff-avatar { width: 14px; height: 14px; line-height: 14px; font-size: 7px; }
       .staff-signin-label-long { display: none; }
       .staff-signin-label-short { display: none; }
       .hero { margin-bottom: 6px; flex-shrink: 0; }
@@ -1293,8 +1311,11 @@
         box-sizing: border-box;
       }
       .staff-signin svg,
-      .staff-signin .staff-signin-label { position: relative; z-index: 1; }
+      .staff-signin .staff-signin-label,
+      .staff-signin .staff-avatar { position: relative; z-index: 1; }
       .staff-signin svg { width: 15px; height: 15px; }
+      .staff-signin.is-dashboard .staff-avatar { width: 15px; height: 15px; line-height: 15px; font-size: 7px; }
+      .staff-signin.is-dashboard { letter-spacing: 0.02em; padding: 3px 6px; }
       .staff-signin-label-long { display: none; }
       .staff-signin-label-short { display: inline; }
 
@@ -1934,6 +1955,7 @@
       badgeWatermarkUrl: 'gpd-badge-watermark.png',
       thankYouResetSeconds: 8,
       demoMode: true,
+      recruiterName: 'Daniel Nock',
       jobs: [
         { id: 'police_officer', cardTitle: 'Police Officer', cardSubtitle: 'Protect and serve the Greenville community.', icon: 'police', postingUrl: 'https://www.governmentjobs.com/careers/greenvillenc/jobs/4427925/police-officer-certified' },
         { id: 'dispatch', cardTitle: 'Dispatch', cardSubtitle: 'Answer 911 calls and coordinate emergency response.', icon: 'headset', postingUrl: 'https://www.governmentjobs.com/careers/greenvillenc/jobs/5482581/telecommunicator' },
@@ -1972,6 +1994,109 @@
       return !!CONFIG.demoMode || document.body.classList.contains('demo');
     }
 
+    function recruiterInitials(name) {
+      var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return '';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+    }
+
+    window.GpdSession = (function () {
+      var KEY = 'gpdRecruiterSession';
+      var TTL = 8 * 60 * 60 * 1000;
+      function parse(raw) {
+        if (!raw) return null;
+        try {
+          var row = JSON.parse(raw);
+          if (!row || !row.token) return null;
+          if (!row.exp || Number(row.exp) <= Date.now()) return null;
+          return { token: String(row.token), exp: Number(row.exp) };
+        } catch (e) { return null; }
+      }
+      function readRaw(store) {
+        try { return store.getItem(KEY); } catch (e) { return null; }
+      }
+      function drop(store) {
+        try { store.removeItem(KEY); } catch (e) {}
+      }
+      return {
+        ttl: TTL,
+        write: function (token, exp) {
+          if (!token) return;
+          var row = JSON.stringify({ token: String(token), exp: Number(exp) || (Date.now() + TTL) });
+          try { sessionStorage.setItem(KEY, row); } catch (e) {}
+          try { localStorage.setItem(KEY, row); } catch (e) {}
+        },
+        read: function () {
+          var sessionRaw = null;
+          var localRaw = null;
+          try { sessionRaw = readRaw(sessionStorage); } catch (e) {}
+          try { localRaw = readRaw(localStorage); } catch (e) {}
+          var sessionRow = parse(sessionRaw);
+          var localRow = parse(localRaw);
+          if (sessionRaw && !sessionRow) drop(sessionStorage);
+          if (localRaw && !localRow) drop(localStorage);
+          if (sessionRow) return sessionRow;
+          return localRow;
+        },
+        clear: function () {
+          drop(sessionStorage);
+          drop(localStorage);
+          try { sessionStorage.removeItem('gpdDemoRecruiterAuth'); } catch (e) {}
+          try { sessionStorage.removeItem('gpdRecruiterToken'); } catch (e) {}
+        }
+      };
+    })();
+
+    function paintStaffPill(signedIn) {
+      var link = document.getElementById('staffSignIn');
+      if (!link) return;
+      var longLabel = link.querySelector('.staff-signin-label-long');
+      var shortLabel = link.querySelector('.staff-signin-label-short');
+      var avatar = link.querySelector('.staff-avatar');
+      if (!avatar) {
+        avatar = document.createElement('span');
+        avatar.className = 'staff-avatar';
+        avatar.setAttribute('aria-hidden', 'true');
+        link.insertBefore(avatar, link.firstChild);
+      }
+      if (!signedIn) {
+        link.classList.remove('is-dashboard');
+        link.setAttribute('aria-label', 'Staff sign-in');
+        avatar.textContent = '';
+        if (longLabel) longLabel.textContent = 'Staff sign-in';
+        if (shortLabel) shortLabel.textContent = 'Staff';
+        return;
+      }
+      var initials = CONFIG.recruiterInitials || recruiterInitials(CONFIG.recruiterName);
+      link.classList.add('is-dashboard');
+      link.setAttribute('aria-label', 'Dashboard');
+      avatar.textContent = initials;
+      if (longLabel) longLabel.textContent = 'Dashboard';
+      if (shortLabel) shortLabel.textContent = 'Dashboard';
+    }
+
+    function refreshStaffPill() {
+      var row = window.GpdSession.read();
+      paintStaffPill(!!row);
+      if (!row || row.token === 'demo') return;
+      var gs = window.google && google.script && google.script.run;
+      if (!gs || typeof gs.withSuccessHandler !== 'function') return;
+      var runner = gs.withSuccessHandler(function (res) {
+        if (res && res.ok) {
+          if (res.expiresAt) window.GpdSession.write(row.token, res.expiresAt);
+          return;
+        }
+        window.GpdSession.clear();
+        paintStaffPill(false);
+      }).withFailureHandler(function () {
+        window.GpdSession.clear();
+        paintStaffPill(false);
+      });
+      if (typeof runner.recruiterSessionValid !== 'function') return;
+      runner.recruiterSessionValid(row.token);
+    }
+
     function init() {
       var staffLink = document.getElementById('staffSignIn');
       if (staffLink) {
@@ -1980,6 +2105,7 @@
         staffUrl.hash = '';
         staffLink.href = staffUrl.toString();
       }
+      refreshStaffPill();
       var recruiter = window.GpdDemo && GpdDemo.isRecruiterView && GpdDemo.isRecruiterView();
       if (!recruiter && window.GpdDemo && GpdDemo.jobsForKiosk) {
         const custom = GpdDemo.jobsForKiosk();

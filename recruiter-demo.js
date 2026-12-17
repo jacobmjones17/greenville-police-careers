@@ -157,6 +157,12 @@
   var selectedId = '';
   var phoneDetail = false;
   var jobPanel = null;
+  var modalTrap = null;
+  function releaseModalTrap() {
+    if (!modalTrap) return;
+    document.removeEventListener('keydown', modalTrap);
+    modalTrap = null;
+  }
   var passwordOpen = false;
   var noticeDismissed = false;
   var DEMO_EMAIL = 'daniel.nock43@gmail.com';
@@ -215,7 +221,8 @@
       '<nav class="rd-tabs" id="tabRow">' +
       tabBtn('due', 'Due today') + tabBtn('leads', 'Leads') + tabBtn('results', 'Results') +
       tabBtn('event', 'Events') + tabBtn('jobs', 'Jobs') + '</nav></div>';
-    return '<div class="shell' + (jobPanel ? ' panel-open' : '') + '">' + topbar(state) + '<div class="rd">' + tools + banner() + accountBar(state) +
+    var slideOpen = jobPanel && jobPanel.mode !== 'eventForm';
+    return '<div class="shell' + (slideOpen ? ' panel-open' : '') + '">' + topbar(state) + '<div class="rd">' + tools + banner() + accountBar(state) +
       '<div id="rdPanel">' + panel(state, events, leads, select) + '</div></div>' + slide(state) + '</div>';
   }
   function accountBar(state) {
@@ -420,13 +427,17 @@
     if (!jobPanel) return '';
     if (jobPanel.mode === 'eventForm' && tab === 'event') {
       var editing = jobPanel.id ? eventById(jobPanel.id) : null;
-      return '<div class="scrim" data-close="1"></div><aside class="slide" id="eventPanel"><div class="slide-head"><h2>' + (editing ? 'Edit event' : 'Add event') + '</h2><button type="button" class="icon-x" id="cancelJob" aria-label="Close">×</button></div>' +
+      var title = editing ? 'Edit event' : 'Add event';
+      return '<div class="modal-root" id="eventModal">' +
+        '<div class="scrim" data-close="1"></div>' +
+        '<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle">' +
+        '<div class="slide-head"><h2 id="eventModalTitle">' + title + '</h2><button type="button" class="icon-x" id="cancelJob" aria-label="Close">×</button></div>' +
         '<form id="eventForm"><input type="hidden" id="eventEditId" value="' + esc(editing ? editing.id : '') + '">' +
         '<label>Name <input id="eventTitle" required value="' + esc(editing ? editing.name : '') + '"></label>' +
         '<label>Type <select id="eventType">' + typeOptions(editing ? editing.type : 'College') + '</select></label>' +
         '<label>Date <input id="eventDate" type="date" value="' + esc(editing && editing.date ? editing.date : '') + '"></label>' +
         '<label>Location <input id="eventLocation" value="' + esc(editing ? editing.location || '' : '') + '"></label>' +
-        '<p id="eventFormMsg"></p><button type="submit" class="btn-solid wide" id="saveEventForm">Save event</button><button type="button" class="btn-outline wide" id="cancelJob2">Cancel</button></form></aside>';
+        '<p id="eventFormMsg"></p><div class="modal-actions"><button type="button" class="btn-outline" id="cancelJob2">Cancel</button><button type="submit" class="btn-solid" id="saveEventForm">Save event</button></div></form></div></div>';
     }
     if (jobPanel.mode === 'event' && tab === 'event') {
       return '<div class="scrim" data-close="1"></div><aside class="slide" id="jobPanel"><div class="slide-head"><h2>Add a job</h2><button type="button" class="icon-x" id="cancelJob" aria-label="Close">×</button></div>' +
@@ -476,7 +487,7 @@
     });
     var signOut = root.querySelector('#signOut');
     if (signOut) signOut.addEventListener('click', function () {
-      try { sessionStorage.removeItem('gpdDemoRecruiterAuth'); } catch (e) {}
+      if (window.GpdSession) window.GpdSession.clear();
       renderSignIn('');
     });
     root.querySelectorAll('.rd-tab').forEach(function (btn) {
@@ -652,6 +663,39 @@
     if (cancel2) cancel2.addEventListener('click', closePanel);
     var scrim = root.querySelector('.scrim');
     if (scrim) scrim.addEventListener('click', closePanel);
+    releaseModalTrap();
+    var eventModal = root.querySelector('#eventModal');
+    if (eventModal) {
+      var card = eventModal.querySelector('.modal-card');
+      function focusables() {
+        return Array.prototype.filter.call(card.querySelectorAll('button, [href], input, select, textarea'), function (el) {
+          return !el.disabled && el.getAttribute('tabindex') !== '-1';
+        });
+      }
+      var nameField = card.querySelector('#eventTitle');
+      if (nameField) nameField.focus();
+      modalTrap = function (e) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closePanel();
+          return;
+        }
+        if (e.key !== 'Tab') return;
+        var items = focusables();
+        if (!items.length) return;
+        var first = items[0];
+        var last = items[items.length - 1];
+        var active = document.activeElement;
+        if (e.shiftKey && (active === first || !card.contains(active))) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (active === last || !card.contains(active))) {
+          e.preventDefault();
+          first.focus();
+        }
+      };
+      document.addEventListener('keydown', modalTrap);
+    }
     var newJob = root.querySelector('#newJobForm');
     if (newJob) newJob.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -769,7 +813,7 @@
       '.rd-tab{background:#fff;color:#24384f;border:1.5px solid #d5e0ec;height:40px;min-height:40px;padding:0 14px;white-space:nowrap;flex-shrink:0;}',
       '.rd-tab.on{background:#1a6fd4;border-color:#1a6fd4;color:#fff;}',
       '.event-field{display:flex;align-items:center;gap:8px;font-size:.72rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#5c6e84;}',
-      '.event-field select,.white-card input,.white-card textarea,.white-card select,.slide input,.slide textarea,.slide select,.inline-editor input,.inline-editor textarea{font:inherit;font-size:16px;border:1.5px solid #d5e0ec;border-radius:12px;padding:10px 12px;background:#fff;color:#12243c;min-height:44px;box-sizing:border-box;}',
+      '.event-field select,.white-card input,.white-card textarea,.white-card select,.slide input,.slide textarea,.slide select,.modal-card input,.modal-card select,.inline-editor input,.inline-editor textarea{font:inherit;font-size:16px;border:1.5px solid #d5e0ec;border-radius:12px;padding:10px 12px;background:#fff;color:#12243c;min-height:44px;box-sizing:border-box;}',
       '.event-field select{width:180px;height:40px;min-height:40px;border-radius:999px;padding:0 12px;}',
       '.demo-banner{display:flex;align-items:flex-start;gap:12px;background:#e7f2fc;border:1px solid #c5ddf5;color:#1a3e66;border-radius:12px;padding:12px 16px;margin:0 0 24px;font-size:.92rem;line-height:1.5;min-width:0;max-width:100%;box-sizing:border-box;}',
       '.demo-banner span{min-width:0;overflow-wrap:anywhere;}',
@@ -814,8 +858,8 @@
       '.more-menu{position:absolute;right:0;top:46px;background:#fff;border:1px solid #e1e8f0;border-radius:12px;box-shadow:0 10px 30px rgba(16,42,76,.12);min-width:220px;z-index:6;padding:6px;display:grid;}',
       '.more-menu button{font:inherit;display:flex;align-items:center;background:#fff;color:#12243c;border:none;border-radius:10px;min-height:40px;height:auto;justify-content:flex-start;padding:8px 10px;width:100%;cursor:pointer;}',
       '.inline-editor{margin-top:12px;}',
-      '.inline-editor label,.slide label,.field-label{display:block;font-size:.72rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#5c6e84;margin-top:16px;line-height:1.5;}',
-      '.inline-editor textarea,.inline-editor input,.slide input,.slide textarea,.slide select,.white-card input{width:100%;}',
+      '.inline-editor label,.slide label,.modal-card label,.field-label{display:block;font-size:.72rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#5c6e84;margin-top:16px;line-height:1.5;}',
+      '.inline-editor textarea,.inline-editor input,.slide input,.slide textarea,.slide select,.modal-card input,.modal-card select,.white-card input{width:100%;}',
       '#recruiterRoot .btn-solid,#recruiterRoot #signInBtn,#recruiterRoot .save-drawer,#recruiterRoot .save-date,#recruiterRoot .resend{background:#1a6fd4;border:1.5px solid #1a6fd4;color:#fff;font-weight:700;height:42px;min-height:42px;border-radius:999px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;}',
       '#recruiterRoot #saveEvent,#recruiterRoot #signInBtn{height:48px;min-height:48px;font-weight:800;}',
       '.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px;padding-top:16px;border-top:1px solid #e6edf5;}',
@@ -859,6 +903,12 @@
       '.shell.panel-open .rd{margin-right:min(420px,100%);}',
       '.scrim{position:fixed;inset:0;background:rgba(16,32,56,.28);z-index:20;}',
       '.slide{position:fixed;top:0;right:0;height:100%;width:min(420px,100%);background:#fff;z-index:21;padding:18px 18px 28px;overflow:auto;box-shadow:-12px 0 40px rgba(16,32,56,.18);box-sizing:border-box;}',
+      '#recruiterRoot:has(#eventModal){overflow:hidden;}',
+      '.modal-root{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;}',
+      '.modal-root .scrim{z-index:1;background:rgba(16,32,56,.48);}',
+      '.modal-card{position:relative;z-index:2;width:min(520px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:#fff;color:#12243c;border-radius:16px;padding:20px;box-sizing:border-box;box-shadow:0 18px 50px rgba(16,32,56,.22);}',
+      '.modal-actions{display:flex;gap:8px;margin-top:16px;}',
+      '.modal-actions .btn-outline,.modal-actions .btn-solid{flex:1 1 0;}',
       '.slide-head{display:flex;align-items:center;justify-content:space-between;}',
       '.slide-head h2{margin:0;font-size:1.25rem;}',
       '#recruiterRoot .icon-x{width:36px;height:36px;min-height:36px;border:none;border-radius:10px;background:transparent;color:#12243c;font-size:1.4rem;}',
@@ -941,7 +991,7 @@
       window.setTimeout(function () {
         var state = ensure();
         if (user === DEMO_EMAIL && pass === currentPassword(state)) {
-          try { sessionStorage.setItem('gpdDemoRecruiterAuth', '1'); } catch (e) {}
+          if (window.GpdSession) window.GpdSession.write('demo');
           noticeDismissed = false;
           render();
           return;
@@ -1005,8 +1055,7 @@
       if (stage) stage.hidden = true;
       var root = document.getElementById('recruiterRoot');
       root.hidden = false;
-      var authed = false;
-      try { authed = sessionStorage.getItem('gpdDemoRecruiterAuth') === '1'; } catch (e) { authed = false; }
+      var authed = window.GpdSession && window.GpdSession.read();
       if (authed) render();
       else renderSignIn('');
     }
